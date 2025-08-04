@@ -35,6 +35,9 @@ export default function Channel(props: { channel: KickChannel; className?: strin
     return <div className="h-16" />;
   }
 
+  const title = props.channel.sessionTitle ?? "";
+  const userName = props.channel.userUsername;
+
   return (
     <div className={twMerge("flex h-16 items-center justify-between pr-8", props.className)}>
       <a href="" onClick={onClick} className="block w-full transition-transform hover:scale-[1.03]">
@@ -47,9 +50,9 @@ export default function Channel(props: { channel: KickChannel; className?: strin
             />
           </div>
           {/* Channel text */}
-          <div className="ml-4 flex min-w-0 flex-1 flex-col">
-            <Title title={props.channel.sessionTitle ?? ""} />
-            <UserName userName={props.channel.userUsername} isLive={props.channel.isLive} />
+          <div className="ml-4 flex min-w-0 flex-1 flex-col" title={`${title} (${userName})`}>
+            <Title title={title} />
+            <UserName userName={userName} isLive={props.channel.isLive} />
             <CategoryViewerCount
               category={props.channel.categoryName}
               viewerCount={props.channel.viewerCount}
