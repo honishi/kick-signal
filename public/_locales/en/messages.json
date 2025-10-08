@@ -53,6 +53,33 @@
   "testSoundVolume": {
     "message": "[Test]"
   },
+  "customSoundMainLabel": {
+    "message": "Main notification sound"
+  },
+  "customSoundSubLabel": {
+    "message": "Secondary notification sound"
+  },
+  "customSoundButtonTest": {
+    "message": "[Test]"
+  },
+  "customSoundButtonClear": {
+    "message": "[Clear]"
+  },
+  "customSoundLimitNote": {
+    "message": "Upload audio files up to {0} MB. Larger files may exceed Chrome storage limits."
+  },
+  "customSoundStatusUnset": {
+    "message": "Not set"
+  },
+  "customSoundStatusErrorTooLarge": {
+    "message": "Error: File size {0} MB exceeds the limit"
+  },
+  "customSoundStatusErrorSave": {
+    "message": "Error: Failed to save file"
+  },
+  "customSoundStatusErrorQuota": {
+    "message": "Error: Storage quota exceeded"
+  },
   "fetchError": {
     "message": "Failed to load channels. Please check that you are logged in to Kick and try again."
   }

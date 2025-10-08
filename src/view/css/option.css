@@ -69,3 +69,71 @@ body {
 .play-test-sound-button {
   margin: 0 0 0 8px;
 }
+
+.custom-sound-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.custom-sound-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-sound-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.custom-sound-label {
+  font-weight: 600;
+}
+
+.custom-sound-status {
+  font-size: 11px;
+  color: #6c757d;
+}
+
+.custom-sound-status--active {
+  color: #28a745;
+}
+
+.custom-sound-status--error {
+  color: #dc3545;
+}
+
+.custom-sound-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-sound-input {
+  font-size: 12px;
+}
+
+.custom-sound-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.custom-sound-button {
+  background: none;
+  border: none;
+  text-decoration: underline;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  padding: 0;
+}
+
+.custom-sound-note {
+  font-size: 11px;
+  color: #6c757d;
+  margin: 0;
+}

@@ -53,6 +53,33 @@
   "testSoundVolume": {
     "message": "[テスト]"
   },
+  "customSoundMainLabel": {
+    "message": "メイン通知音"
+  },
+  "customSoundSubLabel": {
+    "message": "サブ通知音"
+  },
+  "customSoundButtonTest": {
+    "message": "[テスト]"
+  },
+  "customSoundButtonClear": {
+    "message": "[クリア]"
+  },
+  "customSoundLimitNote": {
+    "message": "1 ファイルあたり {0} MB までの音声ファイルに対応します。容量が大きすぎると Chrome のストレージ上限に達する場合があります。"
+  },
+  "customSoundStatusUnset": {
+    "message": "未設定"
+  },
+  "customSoundStatusErrorTooLarge": {
+    "message": "エラー: ファイルサイズ {0} MB は上限を超えています"
+  },
+  "customSoundStatusErrorSave": {
+    "message": "エラー: ファイルの保存に失敗しました"
+  },
+  "customSoundStatusErrorQuota": {
+    "message": "エラー: ストレージの容量上限を超えました"
+  },
   "fetchError": {
     "message": "チャンネルの読み込みに失敗しました。Kick にログインしていることを確認してから、もう一度試してください。"
   }
