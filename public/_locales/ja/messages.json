@@ -66,13 +66,13 @@
     "message": "[クリア]"
   },
   "customSoundLimitNote": {
-    "message": "1 ファイルあたり {0} MB までの音声ファイルに対応します。容量が大きすぎると Chrome のストレージ上限に達する場合があります。"
+    "message": "1 ファイルあたり $1 MB までの音声ファイルに対応します。容量が大きすぎると Chrome のストレージ上限に達する場合があります。"
   },
   "customSoundStatusUnset": {
     "message": "未設定"
   },
   "customSoundStatusErrorTooLarge": {
-    "message": "エラー: ファイルサイズ {0} MB は上限を超えています"
+    "message": "エラー: ファイルサイズ $1 MB は上限を超えています"
   },
   "customSoundStatusErrorSave": {
     "message": "エラー: ファイルの保存に失敗しました"

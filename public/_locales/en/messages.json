@@ -66,13 +66,13 @@
     "message": "[Clear]"
   },
   "customSoundLimitNote": {
-    "message": "Upload audio files up to {0} MB. Larger files may exceed Chrome storage limits."
+    "message": "Upload audio files up to $1 MB. Larger files may exceed Chrome storage limits."
   },
   "customSoundStatusUnset": {
     "message": "Not set"
   },
   "customSoundStatusErrorTooLarge": {
-    "message": "Error: File size {0} MB exceeds the limit"
+    "message": "Error: File size $1 MB exceeds the limit"
   },
   "customSoundStatusErrorSave": {
     "message": "Error: Failed to save file"

@@ -1,3 +1,5 @@
+import { SoundType } from "../../domain/model/sound-type";
+
 export enum ChromeMessageType {
   PLAY_SOUND = "PLAY_SOUND",
 }
@@ -12,4 +14,3 @@ export type ChromeMessage = {
   messageType: ChromeMessageType.PLAY_SOUND;
   options: PlaySoundOptions;
 };
-import { SoundType } from "../../domain/model/sound-type";
