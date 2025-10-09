@@ -54,10 +54,10 @@
     "message": "[Test]"
   },
   "customSoundMainLabel": {
-    "message": "Main notification sound"
+    "message": "Main sound"
   },
   "customSoundSubLabel": {
-    "message": "Secondary notification sound"
+    "message": "Secondary sound"
   },
   "customSoundButtonTest": {
     "message": "[Test]"

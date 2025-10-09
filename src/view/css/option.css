@@ -73,29 +73,32 @@ body {
 .custom-sound-container {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
   margin-top: 16px;
 }
 
 .custom-sound-item {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.custom-sound-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  column-gap: 8px;
+  row-gap: 4px;
+  align-items: center;
 }
 
 .custom-sound-label {
   font-weight: 600;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: baseline;
 }
 
 .custom-sound-status {
   font-size: 11px;
   color: #6c757d;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: baseline;
 }
 
 .custom-sound-status--active {
@@ -106,19 +109,42 @@ body {
   color: #dc3545;
 }
 
-.custom-sound-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .custom-sound-input {
   font-size: 12px;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.custom-sound-input::file-selector-button,
+.custom-sound-input::-webkit-file-upload-button {
+  padding: 2px 8px;
+  border: 1px solid #6c757d;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #101010;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.custom-sound-input::file-selector-button:hover,
+.custom-sound-input::-webkit-file-upload-button:hover {
+  background-color: #f0f0f0;
+  border-color: #4a4a4a;
+}
+
+.custom-sound-input::file-selector-button:active,
+.custom-sound-input::-webkit-file-upload-button:active {
+  background-color: #e0e0e0;
 }
 
 .custom-sound-buttons {
   display: flex;
   gap: 8px;
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: start;
 }
 
 .custom-sound-button {

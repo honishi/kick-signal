@@ -54,10 +54,10 @@
     "message": "[テスト]"
   },
   "customSoundMainLabel": {
-    "message": "メイン通知音"
+    "message": "メインサウンド"
   },
   "customSoundSubLabel": {
-    "message": "サブ通知音"
+    "message": "サブサウンド"
   },
   "customSoundButtonTest": {
     "message": "[テスト]"
