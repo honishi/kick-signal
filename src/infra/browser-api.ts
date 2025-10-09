@@ -1,9 +1,12 @@
 import { BrowserApi } from "../domain/infra-interface/browser-api";
 import { SoundType } from "../domain/model/sound-type";
+import { CustomSoundData } from "../domain/model/custom-sound";
 import { ChromeMessage, ChromeMessageType } from "./chrome_message/message";
 
 const SHOW_NOTIFICATION_KEY = "showNotification";
 const SOUND_VOLUME_KEY = "soundVolume";
+const CUSTOM_SOUND_MAIN_KEY = "customSoundMain";
+const CUSTOM_SOUND_SUB_KEY = "customSoundSub";
 const SUSPEND_FROM_DATE_KEY = "suspendFromDate";
 const RESET_SUSPEND_ON_RESTART_KEY = "resetSuspendOnRestart";
 const DUPLICATE_TAB_GUARD_KEY = "duplicateTabGuard";
@@ -47,23 +50,92 @@ export class BrowserApiImpl implements BrowserApi {
     await chrome.storage.local.set({ [SOUND_VOLUME_KEY]: value });
   }
 
+  async getCustomSoundFile(type: SoundType): Promise<CustomSoundData | null> {
+    const key = this.getCustomSoundKey(type);
+    const result = await chrome.storage.local.get([key]);
+    const rawValue = result[key];
+    if (!rawValue) {
+      return null;
+    }
+    try {
+      return JSON.parse(rawValue) as CustomSoundData;
+    } catch (error) {
+      console.error(`Corrupted custom sound data detected for ${key}. Clearing.`, error);
+      await chrome.storage.local.remove(key);
+      return null;
+    }
+  }
+
+  async setCustomSoundFile(type: SoundType, fileName: string, dataUrl: string): Promise<void> {
+    const key = this.getCustomSoundKey(type);
+    const payload = JSON.stringify({ fileName, dataUrl } satisfies CustomSoundData);
+    try {
+      await chrome.storage.local.set({ [key]: payload });
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("QUOTA_BYTES")) {
+        throw new Error("CUSTOM_SOUND_QUOTA_EXCEEDED");
+      }
+      throw error;
+    }
+  }
+
+  async clearCustomSoundFile(type: SoundType): Promise<void> {
+    const key = this.getCustomSoundKey(type);
+    await chrome.storage.local.remove(key);
+  }
+
   async playSound(sound: SoundType): Promise<void> {
     await this.createOffscreen();
+
+    let customSound: CustomSoundData | null = null;
+    try {
+      customSound = await this.getCustomSoundFile(sound);
+    } catch (error) {
+      console.error("Failed to load custom sound file. Falling back to default.", error);
+      await this.setWarningBadge();
+    }
 
     const message: ChromeMessage = {
       messageType: ChromeMessageType.PLAY_SOUND,
       options: {
         sound: sound,
         volume: await this.getSoundVolume(),
+        customSoundFile: customSound?.dataUrl ?? null,
       },
     };
 
     try {
       await chrome.runtime.sendMessage(message);
-    } catch (e) {
-      console.error(`Failed to send message: ${e}`);
-    } finally {
-      console.log(`sent message: ${message}`);
+      console.log(
+        `Sent message: ${JSON.stringify({
+          messageType: message.messageType,
+          sound,
+          hasCustomSound: customSound !== null,
+        })}`,
+      );
+    } catch (error) {
+      console.error(`Failed to send message with custom sound.`, error);
+      if (customSound) {
+        await this.handleCustomSoundMessageFailure(sound);
+      }
+    }
+  }
+
+  private async handleCustomSoundMessageFailure(sound: SoundType): Promise<void> {
+    await this.setWarningBadge();
+    const fallbackMessage: ChromeMessage = {
+      messageType: ChromeMessageType.PLAY_SOUND,
+      options: {
+        sound: sound,
+        volume: await this.getSoundVolume(),
+        customSoundFile: null,
+      },
+    };
+    try {
+      await chrome.runtime.sendMessage(fallbackMessage);
+      console.log("Fallback message sent with default sound.");
+    } catch (fallbackError) {
+      console.error("Failed to send fallback message.", fallbackError);
     }
   }
 
@@ -183,5 +255,15 @@ export class BrowserApiImpl implements BrowserApi {
 
   async setAutoUnmute(enabled: boolean): Promise<void> {
     await chrome.storage.local.set({ [AUTO_UNMUTE_KEY]: enabled });
+  }
+
+  private getCustomSoundKey(sound: SoundType): string {
+    switch (sound) {
+      case SoundType.NEW_LIVE_MAIN:
+        return CUSTOM_SOUND_MAIN_KEY;
+      case SoundType.DEFAULT:
+      case SoundType.NEW_LIVE_SUB:
+        return CUSTOM_SOUND_SUB_KEY;
+    }
   }
 }

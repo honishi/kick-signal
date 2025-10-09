@@ -12,12 +12,18 @@ function addOnMessageListener() {
     // console.log(`Received message from the extension: ${JSON.stringify(message)}`);
     const chromeMessage = message as ChromeMessage;
     if (chromeMessage.messageType === ChromeMessageType.PLAY_SOUND) {
-      await playAudio(toFilePath(message.options.sound), message.options.volume);
+      const { sound, volume, customSoundFile } = chromeMessage.options;
+      const audioSource = toAudioSource(sound, customSoundFile);
+      await playAudio(audioSource, volume);
     }
   });
 }
 
-function toFilePath(soundType: SoundType): string {
+function toAudioSource(soundType: SoundType, customSoundFile?: string | null): string {
+  if (customSoundFile) {
+    return customSoundFile;
+  }
+
   switch (soundType) {
     case SoundType.DEFAULT:
       return "../sounds/new_live_sub.mp3";

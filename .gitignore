@@ -2,6 +2,7 @@
 node_modules/
 dist/
 dist*.zip
+temp/
 
 # .env
 .env.development

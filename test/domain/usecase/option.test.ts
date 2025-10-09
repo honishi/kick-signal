@@ -19,7 +19,7 @@ describe("OptionImpl", () => {
   beforeEach(() => {
     // Clear all mocks
     jest.clearAllMocks();
-    
+
     // Create mock implementations
     mockBrowserApi = {
       startSendingKeepAliveFromOffscreen: jest.fn().mockResolvedValue(undefined),
@@ -30,6 +30,9 @@ describe("OptionImpl", () => {
       setShowNotification: jest.fn().mockResolvedValue(undefined),
       getSoundVolume: jest.fn().mockResolvedValue(50),
       setSoundVolume: jest.fn().mockResolvedValue(undefined),
+      getCustomSoundFile: jest.fn().mockResolvedValue(null),
+      setCustomSoundFile: jest.fn().mockResolvedValue(undefined),
+      clearCustomSoundFile: jest.fn().mockResolvedValue(undefined),
       playSound: jest.fn().mockResolvedValue(undefined),
       showNotification: jest.fn(),
       isAutoOpenChannel: jest.fn().mockResolvedValue(false),
@@ -45,14 +48,14 @@ describe("OptionImpl", () => {
       setDuplicateTabGuard: jest.fn().mockResolvedValue(undefined),
       openOptionsPage: jest.fn(),
       getAutoUnmute: jest.fn().mockResolvedValue(false),
-      setAutoUnmute: jest.fn().mockResolvedValue(undefined)
+      setAutoUnmute: jest.fn().mockResolvedValue(undefined),
     };
-    
+
     mockKickApi = {
       getLiveChannels: jest.fn().mockResolvedValue([]),
-      getFollowingChannels: jest.fn().mockResolvedValue({ next: null, channels: [] })
+      getFollowingChannels: jest.fn().mockResolvedValue({ next: null, channels: [] }),
     };
-    
+
     // Create the option instance with mocked dependencies
     option = new OptionImpl(mockBrowserApi, mockKickApi);
   });
@@ -64,7 +67,7 @@ describe("OptionImpl", () => {
       let result = await option.getAutoUnmute();
       expect(result).toBe(true);
       expect(mockBrowserApi.getAutoUnmute).toHaveBeenCalled();
-      
+
       // Test when auto unmute is disabled
       mockBrowserApi.getAutoUnmute.mockResolvedValueOnce(false);
       result = await option.getAutoUnmute();
@@ -78,10 +81,10 @@ describe("OptionImpl", () => {
       // Test enabling auto unmute
       await option.setAutoUnmute(true);
       expect(mockBrowserApi.setAutoUnmute).toHaveBeenCalledWith(true);
-      
+
       // Reset mock
       mockBrowserApi.setAutoUnmute.mockClear();
-      
+
       // Test disabling auto unmute
       await option.setAutoUnmute(false);
       expect(mockBrowserApi.setAutoUnmute).toHaveBeenCalledWith(false);
@@ -95,7 +98,7 @@ describe("OptionImpl", () => {
       let result = await option.getShowNotification();
       expect(result).toBe(true);
       expect(mockBrowserApi.getShowNotification).toHaveBeenCalled();
-      
+
       // Test when show notification is disabled
       mockBrowserApi.getShowNotification.mockResolvedValueOnce(false);
       result = await option.getShowNotification();
@@ -109,10 +112,10 @@ describe("OptionImpl", () => {
       // Test enabling show notification
       await option.setShowNotification(true);
       expect(mockBrowserApi.setShowNotification).toHaveBeenCalledWith(true);
-      
+
       // Reset mock
       mockBrowserApi.setShowNotification.mockClear();
-      
+
       // Test disabling show notification
       await option.setShowNotification(false);
       expect(mockBrowserApi.setShowNotification).toHaveBeenCalledWith(false);
@@ -126,7 +129,7 @@ describe("OptionImpl", () => {
       let result = await option.getSoundVolume();
       expect(result).toBe(50);
       expect(mockBrowserApi.getSoundVolume).toHaveBeenCalled();
-      
+
       // Test with volume 75
       mockBrowserApi.getSoundVolume.mockResolvedValueOnce(75);
       result = await option.getSoundVolume();
@@ -140,10 +143,10 @@ describe("OptionImpl", () => {
       // Test setting volume to 25
       await option.setSoundVolume(25);
       expect(mockBrowserApi.setSoundVolume).toHaveBeenCalledWith(25);
-      
+
       // Reset mock
       mockBrowserApi.setSoundVolume.mockClear();
-      
+
       // Test setting volume to 100
       await option.setSoundVolume(100);
       expect(mockBrowserApi.setSoundVolume).toHaveBeenCalledWith(100);
@@ -153,8 +156,8 @@ describe("OptionImpl", () => {
   describe("playTestSound", () => {
     it("should play test sound via BrowserApi", async () => {
       await option.playTestSound();
-      
+
       expect(mockBrowserApi.playSound).toHaveBeenCalledWith(SoundType.NEW_LIVE_MAIN);
     });
   });
-}); 
+});
