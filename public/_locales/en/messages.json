@@ -66,7 +66,7 @@
     "message": "[Clear]"
   },
   "customSoundLimitNote": {
-    "message": "Upload audio files up to $1 MB. Larger files may exceed Chrome storage limits."
+    "message": "Upload audio files up to $1 MB."
   },
   "customSoundStatusUnset": {
     "message": "Not set"
