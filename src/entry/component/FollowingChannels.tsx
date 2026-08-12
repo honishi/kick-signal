@@ -4,6 +4,8 @@ import { container } from "tsyringe";
 import { InjectTokens } from "../../di/inject-tokens";
 import {
   AccessBlockedError,
+  ErrorDiagnostics,
+  KickApiError,
   MissingSessionTokenError,
   UnauthorizedError,
 } from "../../domain/model/error";
@@ -11,7 +13,13 @@ import { KickChannel } from "../../domain/model/kick-channel";
 import { Popup } from "../../domain/usecase/popup";
 import Channel from "./Channel";
 
-type FetchError = "missing-session" | "unauthorized" | "blocked" | "generic";
+type FetchErrorKind = "missing-session" | "unauthorized" | "blocked" | "generic";
+
+type FetchError = {
+  kind: FetchErrorKind;
+  name: string;
+  diagnostics: ErrorDiagnostics;
+};
 
 export function FollowingChannels(props: { refreshDate: Date }) {
   const [loading, setLoading] = useState(true);
@@ -35,15 +43,19 @@ export function FollowingChannels(props: { refreshDate: Date }) {
           page++;
         } while (offset && page < MAX_PAGES);
       } catch (e) {
-        if (e instanceof MissingSessionTokenError) {
-          setError("missing-session");
-        } else if (e instanceof UnauthorizedError) {
-          setError("unauthorized");
-        } else if (e instanceof AccessBlockedError) {
-          setError("blocked");
-        } else {
-          setError("generic");
-        }
+        const kind: FetchErrorKind =
+          e instanceof MissingSessionTokenError
+            ? "missing-session"
+            : e instanceof UnauthorizedError
+              ? "unauthorized"
+              : e instanceof AccessBlockedError
+                ? "blocked"
+                : "generic";
+        setError({
+          kind,
+          name: e instanceof Error ? e.name : "UnknownError",
+          diagnostics: e instanceof KickApiError ? e.diagnostics : { message: String(e) },
+        });
       } finally {
         setLoading(false);
       }
@@ -84,7 +96,7 @@ function LoadingLabel() {
   );
 }
 
-const errorMessageKeys: Record<FetchError, string> = {
+const errorMessageKeys: Record<FetchErrorKind, string> = {
   "missing-session": "missingSessionError",
   unauthorized: "unauthorizedError",
   blocked: "accessBlockedError",
@@ -92,12 +104,71 @@ const errorMessageKeys: Record<FetchError, string> = {
 };
 
 function ErrorLabel({ error }: { error: FetchError }) {
-  const messageKey = errorMessageKeys[error];
   return (
-    <div className="m-4 flex w-full items-center gap-2 py-10 text-sm">
-      {chrome.i18n.getMessage(messageKey)}
+    <div className="m-4 flex w-full flex-col items-start gap-2 py-10 text-sm">
+      <div>{chrome.i18n.getMessage(errorMessageKeys[error.kind])}</div>
+      <DiagnosticsSummary error={error} />
+      <CopyDiagnosticsButton error={error} />
     </div>
   );
+}
+
+function DiagnosticsSummary({ error }: { error: FetchError }) {
+  const parts: string[] = [];
+  const { status, cfRay } = error.diagnostics;
+  if (typeof status === "number") {
+    parts.push(`HTTP ${status}`);
+  }
+  if (typeof cfRay === "string" && cfRay.length > 0) {
+    parts.push(`cf-ray: ${cfRay}`);
+  }
+  if (error.kind === "missing-session") {
+    parts.push("cookie: not found");
+  } else if (error.diagnostics.sessionCookie) {
+    parts.push("cookie: found");
+  }
+  if (parts.length === 0) {
+    return null;
+  }
+  return <div className="text-xs break-all opacity-60">{parts.join(" · ")}</div>;
+}
+
+function CopyDiagnosticsButton({ error }: { error: FetchError }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const onClick = () => {
+    navigator.clipboard
+      .writeText(buildDiagnosticsText(error))
+      .then(() => setCopied(true))
+      .catch((e) => console.error("Failed to copy diagnostics", e));
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded bg-black/10 px-2 py-1 text-xs text-black hover:bg-black/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+    >
+      {chrome.i18n.getMessage(copied ? "diagnosticsCopied" : "copyDiagnostics")}
+    </button>
+  );
+}
+
+function buildDiagnosticsText(error: FetchError): string {
+  return [
+    `Kick Signal v${chrome.runtime.getManifest().version}`,
+    `time: ${new Date().toISOString()}`,
+    `error: ${error.name}`,
+    `diagnostics: ${JSON.stringify(error.diagnostics, null, 2)}`,
+  ].join("\n");
 }
 
 function NoChannelsLabel() {
