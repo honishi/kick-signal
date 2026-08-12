@@ -82,5 +82,8 @@
   },
   "fetchError": {
     "message": "Failed to load channels. Please check that you are logged in to Kick and try again."
+  },
+  "unauthorizedError": {
+    "message": "Not authorized. Your Kick session may be missing or expired. Please log in to kick.com again, then reopen this popup."
   }
 }

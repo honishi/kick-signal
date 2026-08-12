@@ -1,3 +1,4 @@
+import { UnauthorizedError } from "../../src/domain/model/error";
 import { KickApiImpl } from "../../src/infra/kick-api";
 
 function makeCookie(value: string, expirationDate?: number): chrome.cookies.Cookie {
@@ -62,10 +63,28 @@ describe("KickApiImpl", () => {
       expect(sentHeaders().Authorization).toBe("Bearer abc|def");
     });
 
-    test("sends no Authorization header when no session_token cookie exists", async () => {
+    test("throws UnauthorizedError without sending a request when no session_token cookie exists", async () => {
       getAllMock.mockResolvedValue([]);
-      await api.getFollowingChannels(0);
-      expect(sentHeaders()).toEqual({});
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("API error handling", () => {
+    beforeEach(() => {
+      getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);
+    });
+
+    test.each([401, 403])("throws UnauthorizedError on %i response", async (status) => {
+      fetchMock.mockResolvedValue({ ok: false, status });
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+    });
+
+    test("throws a plain Error on other non-ok responses", async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 500 });
+      const promise = api.getFollowingChannels(0);
+      await expect(promise).rejects.toThrow("API error: 500");
+      await expect(promise).rejects.not.toBeInstanceOf(UnauthorizedError);
     });
   });
 });
