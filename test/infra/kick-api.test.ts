@@ -1,0 +1,71 @@
+import { KickApiImpl } from "../../src/infra/kick-api";
+
+function makeCookie(value: string, expirationDate?: number): chrome.cookies.Cookie {
+  return {
+    domain: ".kick.com",
+    expirationDate,
+    hostOnly: false,
+    httpOnly: false,
+    name: "session_token",
+    path: "/",
+    sameSite: "unspecified",
+    secure: true,
+    session: expirationDate === undefined,
+    storeId: "0",
+    value,
+  } as chrome.cookies.Cookie;
+}
+
+describe("KickApiImpl", () => {
+  let getAllMock: jest.Mock;
+  let fetchMock: jest.Mock;
+  let api: KickApiImpl;
+
+  beforeEach(() => {
+    getAllMock = jest.fn();
+    global.chrome = {
+      cookies: { getAll: getAllMock },
+    } as unknown as typeof chrome;
+    fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ nextCursor: null, channels: [] }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    api = new KickApiImpl();
+  });
+
+  const sentHeaders = () => fetchMock.mock.calls[0][1].headers;
+
+  describe("session_token cookie selection", () => {
+    test("uses the cookie expiring furthest in the future when duplicates exist", async () => {
+      // chrome.cookies.getAll returns cookies oldest-first, so the stale token comes first
+      getAllMock.mockResolvedValue([
+        makeCookie("stale-token", 1000),
+        makeCookie("fresh-token", 2000),
+      ]);
+      await api.getFollowingChannels(0);
+      expect(sentHeaders().Authorization).toBe("Bearer fresh-token");
+    });
+
+    test("prefers a persistent cookie over a session cookie", async () => {
+      getAllMock.mockResolvedValue([
+        makeCookie("session-scoped-token", undefined),
+        makeCookie("persistent-token", 1000),
+      ]);
+      await api.getFollowingChannels(0);
+      expect(sentHeaders().Authorization).toBe("Bearer persistent-token");
+    });
+
+    test("URL-decodes the cookie value", async () => {
+      getAllMock.mockResolvedValue([makeCookie("abc%7Cdef", 1000)]);
+      await api.getFollowingChannels(0);
+      expect(sentHeaders().Authorization).toBe("Bearer abc|def");
+    });
+
+    test("sends no Authorization header when no session_token cookie exists", async () => {
+      getAllMock.mockResolvedValue([]);
+      await api.getFollowingChannels(0);
+      expect(sentHeaders()).toEqual({});
+    });
+  });
+});
