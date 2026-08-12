@@ -1,6 +1,8 @@
 import { KickApi } from "../domain/infra-interface/kick-api";
 import {
   AccessBlockedError,
+  ApiError,
+  ErrorDiagnostics,
   MissingSessionTokenError,
   NetworkError,
   UnauthorizedError,
@@ -14,6 +16,10 @@ const SESSION_COOKIE_URL = `${API_BASE_URL}/`;
 const SESSION_COOKIE_NAME = "session_token";
 
 export class KickApiImpl implements KickApi {
+  // Attributes of the cookie used for the last request; attached to error
+  // diagnostics so auth failures can be traced back to the cookie in use.
+  private lastSessionCookieDiagnostics?: ErrorDiagnostics;
+
   async getLiveChannels(): Promise<KickChannel[]> {
     const channels: KickChannel[] = [];
     let nextCursor: number | null = null;
@@ -63,39 +69,42 @@ export class KickApiImpl implements KickApi {
     try {
       response = await fetch(url.toString(), { headers, redirect: "error" });
     } catch (e) {
-      throw new NetworkError(`fetch failed: ${e}`);
-    }
-    if (response.status === 401) {
-      await this.logErrorDiagnostics(response);
-      throw new UnauthorizedError(`API auth error: ${response.status}`);
-    }
-    if (response.status === 403) {
-      await this.logErrorDiagnostics(response);
-      throw new AccessBlockedError(`API access blocked: ${response.status}`);
+      throw new NetworkError(`fetch failed: ${e}`, { cause: String(e) });
     }
     if (!response.ok) {
-      await this.logErrorDiagnostics(response);
-      throw new Error(`API error: ${response.status}`);
+      const diagnostics = await this.collectResponseDiagnostics(response);
+      console.error("Kick API request failed", diagnostics);
+      if (response.status === 401) {
+        throw new UnauthorizedError(`API auth error: ${response.status}`, diagnostics);
+      }
+      if (response.status === 403) {
+        throw new AccessBlockedError(`API access blocked: ${response.status}`, diagnostics);
+      }
+      throw new ApiError(`API error: ${response.status}`, diagnostics);
     }
     return response;
   }
 
-  // Log metadata that helps distinguish auth failures from WAF blocks and
-  // response-shape changes. Never log tokens or cookie values here.
-  private async logErrorDiagnostics(response: Response): Promise<void> {
+  // Collect metadata that helps distinguish auth failures from WAF blocks and
+  // response-shape changes. Never include tokens or cookie values here.
+  private async collectResponseDiagnostics(response: Response): Promise<ErrorDiagnostics> {
+    const base: ErrorDiagnostics = {
+      status: response.status,
+      sessionCookie: this.lastSessionCookieDiagnostics ?? null,
+    };
     try {
       const bodyPreview = (await response.clone().text()).slice(0, 200);
-      console.error("Kick API request failed", {
-        status: response.status,
+      return {
+        ...base,
         url: response.url,
         redirected: response.redirected,
         contentType: response.headers.get("content-type"),
         server: response.headers.get("server"),
         cfRay: response.headers.get("cf-ray"),
         bodyPreview,
-      });
+      };
     } catch {
-      console.error("Kick API request failed", { status: response.status });
+      return base;
     }
   }
 
@@ -108,13 +117,19 @@ export class KickApiImpl implements KickApi {
       name: SESSION_COOKIE_NAME,
     });
     if (sessionTokenCookies.length === 0) {
-      await this.logMissingCookieDiagnostics();
+      const diagnostics = await this.collectMissingCookieDiagnostics();
+      console.error("Kick session_token cookie not found", diagnostics);
       // The API rejects requests without a Bearer token, so fail fast with a
       // clear reason instead of sending an unauthenticated request.
-      throw new MissingSessionTokenError("session_token cookie not found");
+      throw new MissingSessionTokenError("session_token cookie not found", diagnostics);
     }
     if (sessionTokenCookies.length > 1) {
-      this.logDuplicateCookieDiagnostics(sessionTokenCookies);
+      console.warn(
+        "Multiple Kick session_token cookies found",
+        sessionTokenCookies.map((cookie) =>
+          this.toCookieDiagnostics(cookie, sessionTokenCookies.length),
+        ),
+      );
     }
     // When duplicates exist (e.g. host-only and domain-scoped cookies), prefer
     // the one expiring furthest in the future, which is most likely the one
@@ -122,38 +137,43 @@ export class KickApiImpl implements KickApi {
     const latestCookie = sessionTokenCookies.reduce((latest, cookie) =>
       (cookie.expirationDate ?? 0) > (latest.expirationDate ?? 0) ? cookie : latest,
     );
+    this.lastSessionCookieDiagnostics = this.toCookieDiagnostics(
+      latestCookie,
+      sessionTokenCookies.length,
+    );
     const decodedValue = decodeURIComponent(latestCookie.value);
     return {
       Authorization: "Bearer " + decodedValue,
     };
   }
 
-  private async logMissingCookieDiagnostics(): Promise<void> {
+  private async collectMissingCookieDiagnostics(): Promise<ErrorDiagnostics> {
     try {
       const stores = await chrome.cookies.getAllCookieStores();
-      console.error("Kick session_token cookie not found", {
+      return {
         url: SESSION_COOKIE_URL,
         cookieStores: stores.map((store) => ({ id: store.id, tabCount: store.tabIds.length })),
-      });
+      };
     } catch (e) {
-      console.error("Kick session_token cookie not found (store diagnostics unavailable)", e);
+      return { url: SESSION_COOKIE_URL, cookieStoresError: String(e) };
     }
   }
 
-  // Log cookie attributes only; never log cookie values.
-  private logDuplicateCookieDiagnostics(cookies: chrome.cookies.Cookie[]): void {
-    console.warn(
-      "Multiple Kick session_token cookies found",
-      cookies.map((cookie) => ({
-        domain: cookie.domain,
-        path: cookie.path,
-        storeId: cookie.storeId,
-        session: cookie.session,
-        expirationDate: cookie.expirationDate,
-        partitionKey: (cookie as { partitionKey?: unknown }).partitionKey ?? null,
-        valueLength: cookie.value.length,
-      })),
-    );
+  // Cookie attributes only; never the cookie value.
+  private toCookieDiagnostics(
+    cookie: chrome.cookies.Cookie,
+    candidateCount: number,
+  ): ErrorDiagnostics {
+    return {
+      domain: cookie.domain,
+      path: cookie.path,
+      storeId: cookie.storeId,
+      session: cookie.session,
+      expirationDate: cookie.expirationDate,
+      partitionKey: (cookie as { partitionKey?: unknown }).partitionKey ?? null,
+      valueLength: cookie.value.length,
+      candidateCount,
+    };
   }
 
   private toDomainChannel(channel: KickChannelResponse): KickChannel {
