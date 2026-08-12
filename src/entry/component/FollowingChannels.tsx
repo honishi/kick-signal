@@ -2,12 +2,16 @@ import React, { useEffect, useState } from "react";
 import { container } from "tsyringe";
 
 import { InjectTokens } from "../../di/inject-tokens";
-import { UnauthorizedError } from "../../domain/model/error";
+import {
+  AccessBlockedError,
+  MissingSessionTokenError,
+  UnauthorizedError,
+} from "../../domain/model/error";
 import { KickChannel } from "../../domain/model/kick-channel";
 import { Popup } from "../../domain/usecase/popup";
 import Channel from "./Channel";
 
-type FetchError = "unauthorized" | "generic";
+type FetchError = "unauthorized" | "blocked" | "generic";
 
 export function FollowingChannels(props: { refreshDate: Date }) {
   const [loading, setLoading] = useState(true);
@@ -31,7 +35,13 @@ export function FollowingChannels(props: { refreshDate: Date }) {
           page++;
         } while (offset && page < MAX_PAGES);
       } catch (e) {
-        setError(e instanceof UnauthorizedError ? "unauthorized" : "generic");
+        if (e instanceof MissingSessionTokenError || e instanceof UnauthorizedError) {
+          setError("unauthorized");
+        } else if (e instanceof AccessBlockedError) {
+          setError("blocked");
+        } else {
+          setError("generic");
+        }
       } finally {
         setLoading(false);
       }
@@ -73,9 +83,15 @@ function LoadingLabel() {
 }
 
 function ErrorLabel({ error }: { error: FetchError }) {
+  const messageKey =
+    error === "unauthorized"
+      ? "unauthorizedError"
+      : error === "blocked"
+        ? "accessBlockedError"
+        : "fetchError";
   return (
     <div className="m-4 flex w-full items-center gap-2 py-10 text-sm">
-      {chrome.i18n.getMessage(error === "unauthorized" ? "unauthorizedError" : "fetchError")}
+      {chrome.i18n.getMessage(messageKey)}
     </div>
   );
 }

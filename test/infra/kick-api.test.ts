@@ -1,4 +1,9 @@
-import { UnauthorizedError } from "../../src/domain/model/error";
+import {
+  AccessBlockedError,
+  MissingSessionTokenError,
+  NetworkError,
+  UnauthorizedError,
+} from "../../src/domain/model/error";
 import { KickApiImpl } from "../../src/infra/kick-api";
 
 function makeCookie(value: string, expirationDate?: number): chrome.cookies.Cookie {
@@ -25,7 +30,10 @@ describe("KickApiImpl", () => {
   beforeEach(() => {
     getAllMock = jest.fn();
     global.chrome = {
-      cookies: { getAll: getAllMock },
+      cookies: {
+        getAll: getAllMock,
+        getAllCookieStores: jest.fn().mockResolvedValue([]),
+      },
     } as unknown as typeof chrome;
     fetchMock = jest.fn().mockResolvedValue({
       ok: true,
@@ -38,8 +46,17 @@ describe("KickApiImpl", () => {
   const sentHeaders = () => fetchMock.mock.calls[0][1].headers;
 
   describe("session_token cookie selection", () => {
+    test("queries cookies by API URL so only applicable cookies are considered", async () => {
+      getAllMock.mockResolvedValue([makeCookie("token", 1000)]);
+      await api.getFollowingChannels(0);
+      expect(getAllMock).toHaveBeenCalledWith({
+        url: "https://kick.com/",
+        name: "session_token",
+      });
+    });
+
     test("uses the cookie expiring furthest in the future when duplicates exist", async () => {
-      // chrome.cookies.getAll returns cookies oldest-first, so the stale token comes first
+      // A stale cookie can precede the fresh one in getAll's result order
       getAllMock.mockResolvedValue([
         makeCookie("stale-token", 1000),
         makeCookie("fresh-token", 2000),
@@ -63,9 +80,9 @@ describe("KickApiImpl", () => {
       expect(sentHeaders().Authorization).toBe("Bearer abc|def");
     });
 
-    test("throws UnauthorizedError without sending a request when no session_token cookie exists", async () => {
+    test("throws MissingSessionTokenError without sending a request when no session_token cookie exists", async () => {
       getAllMock.mockResolvedValue([]);
-      await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(MissingSessionTokenError);
       expect(fetchMock).not.toHaveBeenCalled();
     });
   });
@@ -75,9 +92,14 @@ describe("KickApiImpl", () => {
       getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);
     });
 
-    test.each([401, 403])("throws UnauthorizedError on %i response", async (status) => {
-      fetchMock.mockResolvedValue({ ok: false, status });
+    test("throws UnauthorizedError on 401 response", async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 401 });
       await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+    });
+
+    test("throws AccessBlockedError on 403 response", async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 403 });
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(AccessBlockedError);
     });
 
     test("throws a plain Error on other non-ok responses", async () => {
@@ -85,6 +107,11 @@ describe("KickApiImpl", () => {
       const promise = api.getFollowingChannels(0);
       await expect(promise).rejects.toThrow("API error: 500");
       await expect(promise).rejects.not.toBeInstanceOf(UnauthorizedError);
+    });
+
+    test("throws NetworkError when fetch itself fails", async () => {
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(NetworkError);
     });
   });
 });
