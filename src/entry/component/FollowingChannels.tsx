@@ -148,7 +148,7 @@ function CopyDiagnosticsButton({ error }: { error: FetchError }) {
     buildDiagnosticsText(error)
       .then((text) => navigator.clipboard.writeText(text))
       .then(() => setCopied(true))
-      .catch((e) => console.error("Failed to copy diagnostics", e));
+      .catch((e) => console.log("Failed to copy diagnostics", e));
   };
 
   return (

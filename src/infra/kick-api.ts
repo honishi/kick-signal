@@ -73,7 +73,7 @@ export class KickApiImpl implements KickApi {
     }
     if (!response.ok) {
       const diagnostics = await this.collectResponseDiagnostics(response);
-      console.error("Kick API request failed", diagnostics);
+      console.log("Kick API request failed", diagnostics);
       if (response.status === 401) {
         throw new UnauthorizedError(`API auth error: ${response.status}`, diagnostics);
       }
@@ -118,13 +118,13 @@ export class KickApiImpl implements KickApi {
     });
     if (sessionTokenCookies.length === 0) {
       const diagnostics = await this.collectMissingCookieDiagnostics();
-      console.error("Kick session_token cookie not found", diagnostics);
+      console.log("Kick session_token cookie not found", diagnostics);
       // The API rejects requests without a Bearer token, so fail fast with a
       // clear reason instead of sending an unauthenticated request.
       throw new MissingSessionTokenError("session_token cookie not found", diagnostics);
     }
     if (sessionTokenCookies.length > 1) {
-      console.warn(
+      console.log(
         "Multiple Kick session_token cookies found",
         sessionTokenCookies.map((cookie) => this.toCookieDiagnostics(cookie)),
       );
