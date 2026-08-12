@@ -64,15 +64,37 @@ export class KickApiImpl implements KickApi {
       throw new NetworkError(`fetch failed: ${e}`);
     }
     if (response.status === 401) {
+      await this.logErrorDiagnostics(response);
       throw new UnauthorizedError(`API auth error: ${response.status}`);
     }
     if (response.status === 403) {
+      await this.logErrorDiagnostics(response);
       throw new AccessBlockedError(`API access blocked: ${response.status}`);
     }
     if (!response.ok) {
+      await this.logErrorDiagnostics(response);
       throw new Error(`API error: ${response.status}`);
     }
     return response;
+  }
+
+  // Log metadata that helps distinguish auth failures from WAF blocks and
+  // response-shape changes. Never log tokens or cookie values here.
+  private async logErrorDiagnostics(response: Response): Promise<void> {
+    try {
+      const bodyPreview = (await response.clone().text()).slice(0, 200);
+      console.error("Kick API request failed", {
+        status: response.status,
+        url: response.url,
+        redirected: response.redirected,
+        contentType: response.headers.get("content-type"),
+        server: response.headers.get("server"),
+        cfRay: response.headers.get("cf-ray"),
+        bodyPreview,
+      });
+    } catch {
+      console.error("Kick API request failed", { status: response.status });
+    }
   }
 
   private async makeRequestHeader(): Promise<Record<string, string>> {
