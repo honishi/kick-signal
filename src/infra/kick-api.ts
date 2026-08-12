@@ -10,6 +10,8 @@ import { KickChannelResponse } from "./model/kick-channel-response";
 
 const API_BASE_URL = "https://kick.com";
 const GET_FOLLOWING_CHANNELS_API_URL = `${API_BASE_URL}/api/v2/channels/followed`;
+const SESSION_COOKIE_URL = `${API_BASE_URL}/`;
+const SESSION_COOKIE_NAME = "session_token";
 
 export class KickApiImpl implements KickApi {
   async getLiveChannels(): Promise<KickChannel[]> {
@@ -98,28 +100,60 @@ export class KickApiImpl implements KickApi {
   }
 
   private async makeRequestHeader(): Promise<Record<string, string>> {
+    // Query by URL instead of domain so only cookies actually applicable to the
+    // API endpoint are returned (correct domain/path matching, and subdomain
+    // cookies outside our host permission are excluded from the start).
     const sessionTokenCookies = await chrome.cookies.getAll({
-      domain: "kick.com",
-      name: "session_token",
+      url: SESSION_COOKIE_URL,
+      name: SESSION_COOKIE_NAME,
     });
-    // console.log("cookies", sessionTokenCookies);
     if (sessionTokenCookies.length === 0) {
+      await this.logMissingCookieDiagnostics();
       // The API rejects requests without a Bearer token, so fail fast with a
       // clear reason instead of sending an unauthenticated request.
       throw new MissingSessionTokenError("session_token cookie not found");
     }
-    // chrome.cookies.getAll returns cookies oldest-first, so when duplicate
-    // session_token cookies exist (e.g. different domain scopes), the first one
-    // can be a stale token from a previous login. Prefer the cookie expiring
-    // furthest in the future, which is the one issued by the most recent login.
+    if (sessionTokenCookies.length > 1) {
+      this.logDuplicateCookieDiagnostics(sessionTokenCookies);
+    }
+    // When duplicates exist (e.g. host-only and domain-scoped cookies), prefer
+    // the one expiring furthest in the future, which is most likely the one
+    // issued by the most recent login.
     const latestCookie = sessionTokenCookies.reduce((latest, cookie) =>
       (cookie.expirationDate ?? 0) > (latest.expirationDate ?? 0) ? cookie : latest,
     );
     const decodedValue = decodeURIComponent(latestCookie.value);
-    // console.log("decoded session_token", decodedValue);
     return {
       Authorization: "Bearer " + decodedValue,
     };
+  }
+
+  private async logMissingCookieDiagnostics(): Promise<void> {
+    try {
+      const stores = await chrome.cookies.getAllCookieStores();
+      console.error("Kick session_token cookie not found", {
+        url: SESSION_COOKIE_URL,
+        cookieStores: stores.map((store) => ({ id: store.id, tabCount: store.tabIds.length })),
+      });
+    } catch (e) {
+      console.error("Kick session_token cookie not found (store diagnostics unavailable)", e);
+    }
+  }
+
+  // Log cookie attributes only; never log cookie values.
+  private logDuplicateCookieDiagnostics(cookies: chrome.cookies.Cookie[]): void {
+    console.warn(
+      "Multiple Kick session_token cookies found",
+      cookies.map((cookie) => ({
+        domain: cookie.domain,
+        path: cookie.path,
+        storeId: cookie.storeId,
+        session: cookie.session,
+        expirationDate: cookie.expirationDate,
+        partitionKey: (cookie as { partitionKey?: unknown }).partitionKey ?? null,
+        valueLength: cookie.value.length,
+      })),
+    );
   }
 
   private toDomainChannel(channel: KickChannelResponse): KickChannel {

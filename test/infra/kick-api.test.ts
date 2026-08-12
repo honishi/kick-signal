@@ -30,7 +30,10 @@ describe("KickApiImpl", () => {
   beforeEach(() => {
     getAllMock = jest.fn();
     global.chrome = {
-      cookies: { getAll: getAllMock },
+      cookies: {
+        getAll: getAllMock,
+        getAllCookieStores: jest.fn().mockResolvedValue([]),
+      },
     } as unknown as typeof chrome;
     fetchMock = jest.fn().mockResolvedValue({
       ok: true,
@@ -43,8 +46,17 @@ describe("KickApiImpl", () => {
   const sentHeaders = () => fetchMock.mock.calls[0][1].headers;
 
   describe("session_token cookie selection", () => {
+    test("queries cookies by API URL so only applicable cookies are considered", async () => {
+      getAllMock.mockResolvedValue([makeCookie("token", 1000)]);
+      await api.getFollowingChannels(0);
+      expect(getAllMock).toHaveBeenCalledWith({
+        url: "https://kick.com/",
+        name: "session_token",
+      });
+    });
+
     test("uses the cookie expiring furthest in the future when duplicates exist", async () => {
-      // chrome.cookies.getAll returns cookies oldest-first, so the stale token comes first
+      // A stale cookie can precede the fresh one in getAll's result order
       getAllMock.mockResolvedValue([
         makeCookie("stale-token", 1000),
         makeCookie("fresh-token", 2000),
