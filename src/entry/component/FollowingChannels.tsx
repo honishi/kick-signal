@@ -2,20 +2,23 @@ import React, { useEffect, useState } from "react";
 import { container } from "tsyringe";
 
 import { InjectTokens } from "../../di/inject-tokens";
+import { UnauthorizedError } from "../../domain/model/error";
 import { KickChannel } from "../../domain/model/kick-channel";
 import { Popup } from "../../domain/usecase/popup";
 import Channel from "./Channel";
 
+type FetchError = "unauthorized" | "generic";
+
 export function FollowingChannels(props: { refreshDate: Date }) {
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<FetchError | null>(null);
   const [channels, setChannels] = useState<KickChannel[]>([]);
 
   useEffect(() => {
     const fetchChannels = async () => {
       setChannels([]);
       setLoading(true);
-      setError(false);
+      setError(null);
       try {
         const popup = container.resolve<Popup>(InjectTokens.Popup);
         let offset: number | null = 0;
@@ -28,7 +31,7 @@ export function FollowingChannels(props: { refreshDate: Date }) {
           page++;
         } while (offset && page < MAX_PAGES);
       } catch (e) {
-        setError(true);
+        setError(e instanceof UnauthorizedError ? "unauthorized" : "generic");
       } finally {
         setLoading(false);
       }
@@ -36,8 +39,8 @@ export function FollowingChannels(props: { refreshDate: Date }) {
     fetchChannels();
   }, [props.refreshDate]);
 
-  if (error) {
-    return <ErrorLabel />;
+  if (error !== null) {
+    return <ErrorLabel error={error} />;
   }
 
   if (!loading && channels.length === 0) {
@@ -69,10 +72,10 @@ function LoadingLabel() {
   );
 }
 
-function ErrorLabel() {
+function ErrorLabel({ error }: { error: FetchError }) {
   return (
     <div className="m-4 flex w-full items-center gap-2 py-10 text-sm">
-      {chrome.i18n.getMessage("fetchError")}
+      {chrome.i18n.getMessage(error === "unauthorized" ? "unauthorizedError" : "fetchError")}
     </div>
   );
 }
