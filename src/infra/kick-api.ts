@@ -1,5 +1,10 @@
 import { KickApi } from "../domain/infra-interface/kick-api";
-import { UnauthorizedError } from "../domain/model/error";
+import {
+  AccessBlockedError,
+  MissingSessionTokenError,
+  NetworkError,
+  UnauthorizedError,
+} from "../domain/model/error";
 import { KickChannel, KickChannels } from "../domain/model/kick-channel";
 import { KickChannelResponse } from "./model/kick-channel-response";
 
@@ -51,12 +56,18 @@ export class KickApiImpl implements KickApi {
   }
 
   private async fetchKick(url: string): Promise<Response> {
-    const response = await fetch(url.toString(), {
-      headers: await this.makeRequestHeader(),
-      redirect: "error",
-    });
-    if (response.status === 401 || response.status === 403) {
+    const headers = await this.makeRequestHeader();
+    let response: Response;
+    try {
+      response = await fetch(url.toString(), { headers, redirect: "error" });
+    } catch (e) {
+      throw new NetworkError(`fetch failed: ${e}`);
+    }
+    if (response.status === 401) {
       throw new UnauthorizedError(`API auth error: ${response.status}`);
+    }
+    if (response.status === 403) {
+      throw new AccessBlockedError(`API access blocked: ${response.status}`);
     }
     if (!response.ok) {
       throw new Error(`API error: ${response.status}`);
@@ -73,7 +84,7 @@ export class KickApiImpl implements KickApi {
     if (sessionTokenCookies.length === 0) {
       // The API rejects requests without a Bearer token, so fail fast with a
       // clear reason instead of sending an unauthenticated request.
-      throw new UnauthorizedError("session_token cookie not found");
+      throw new MissingSessionTokenError("session_token cookie not found");
     }
     // chrome.cookies.getAll returns cookies oldest-first, so when duplicate
     // session_token cookies exist (e.g. different domain scopes), the first one

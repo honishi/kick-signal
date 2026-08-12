@@ -1,4 +1,9 @@
-import { UnauthorizedError } from "../../src/domain/model/error";
+import {
+  AccessBlockedError,
+  MissingSessionTokenError,
+  NetworkError,
+  UnauthorizedError,
+} from "../../src/domain/model/error";
 import { KickApiImpl } from "../../src/infra/kick-api";
 
 function makeCookie(value: string, expirationDate?: number): chrome.cookies.Cookie {
@@ -63,9 +68,9 @@ describe("KickApiImpl", () => {
       expect(sentHeaders().Authorization).toBe("Bearer abc|def");
     });
 
-    test("throws UnauthorizedError without sending a request when no session_token cookie exists", async () => {
+    test("throws MissingSessionTokenError without sending a request when no session_token cookie exists", async () => {
       getAllMock.mockResolvedValue([]);
-      await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(MissingSessionTokenError);
       expect(fetchMock).not.toHaveBeenCalled();
     });
   });
@@ -75,9 +80,14 @@ describe("KickApiImpl", () => {
       getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);
     });
 
-    test.each([401, 403])("throws UnauthorizedError on %i response", async (status) => {
-      fetchMock.mockResolvedValue({ ok: false, status });
+    test("throws UnauthorizedError on 401 response", async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 401 });
       await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+    });
+
+    test("throws AccessBlockedError on 403 response", async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 403 });
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(AccessBlockedError);
     });
 
     test("throws a plain Error on other non-ok responses", async () => {
@@ -85,6 +95,11 @@ describe("KickApiImpl", () => {
       const promise = api.getFollowingChannels(0);
       await expect(promise).rejects.toThrow("API error: 500");
       await expect(promise).rejects.not.toBeInstanceOf(UnauthorizedError);
+    });
+
+    test("throws NetworkError when fetch itself fails", async () => {
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(NetworkError);
     });
   });
 });
