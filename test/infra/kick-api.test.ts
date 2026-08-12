@@ -133,6 +133,19 @@ describe("KickApiImpl", () => {
       expect(JSON.stringify(error.diagnostics)).not.toContain("valid-token");
     });
 
+    test("includes all cookie candidates in diagnostics when duplicates exist, without values", async () => {
+      getAllMock.mockResolvedValue([
+        makeCookie("stale-token", 1000),
+        makeCookie("fresh-token", 2000),
+      ]);
+      fetchMock.mockResolvedValue({ ok: false, status: 401 });
+      const error = await api.getFollowingChannels(0).catch((e) => e);
+      expect(error.diagnostics.sessionCookie).toMatchObject({ candidateCount: 2 });
+      expect(error.diagnostics.sessionCookie.candidates).toHaveLength(2);
+      expect(JSON.stringify(error.diagnostics)).not.toContain("stale-token");
+      expect(JSON.stringify(error.diagnostics)).not.toContain("fresh-token");
+    });
+
     test("throws a plain Error on other non-ok responses", async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 500 });
       const promise = api.getFollowingChannels(0);

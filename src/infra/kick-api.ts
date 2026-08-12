@@ -126,9 +126,7 @@ export class KickApiImpl implements KickApi {
     if (sessionTokenCookies.length > 1) {
       console.warn(
         "Multiple Kick session_token cookies found",
-        sessionTokenCookies.map((cookie) =>
-          this.toCookieDiagnostics(cookie, sessionTokenCookies.length),
-        ),
+        sessionTokenCookies.map((cookie) => this.toCookieDiagnostics(cookie)),
       );
     }
     // When duplicates exist (e.g. host-only and domain-scoped cookies), prefer
@@ -137,10 +135,16 @@ export class KickApiImpl implements KickApi {
     const latestCookie = sessionTokenCookies.reduce((latest, cookie) =>
       (cookie.expirationDate ?? 0) > (latest.expirationDate ?? 0) ? cookie : latest,
     );
-    this.lastSessionCookieDiagnostics = this.toCookieDiagnostics(
-      latestCookie,
-      sessionTokenCookies.length,
-    );
+    const cookieDiagnostics: ErrorDiagnostics = {
+      ...this.toCookieDiagnostics(latestCookie),
+      candidateCount: sessionTokenCookies.length,
+    };
+    if (sessionTokenCookies.length > 1) {
+      cookieDiagnostics.candidates = sessionTokenCookies.map((cookie) =>
+        this.toCookieDiagnostics(cookie),
+      );
+    }
+    this.lastSessionCookieDiagnostics = cookieDiagnostics;
     const decodedValue = decodeURIComponent(latestCookie.value);
     return {
       Authorization: "Bearer " + decodedValue,
@@ -160,10 +164,7 @@ export class KickApiImpl implements KickApi {
   }
 
   // Cookie attributes only; never the cookie value.
-  private toCookieDiagnostics(
-    cookie: chrome.cookies.Cookie,
-    candidateCount: number,
-  ): ErrorDiagnostics {
+  private toCookieDiagnostics(cookie: chrome.cookies.Cookie): ErrorDiagnostics {
     return {
       domain: cookie.domain,
       path: cookie.path,
@@ -172,7 +173,6 @@ export class KickApiImpl implements KickApi {
       expirationDate: cookie.expirationDate,
       partitionKey: (cookie as { partitionKey?: unknown }).partitionKey ?? null,
       valueLength: cookie.value.length,
-      candidateCount,
     };
   }
 
