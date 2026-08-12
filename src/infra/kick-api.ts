@@ -10,7 +10,6 @@ import { KickChannelResponse } from "./model/kick-channel-response";
 
 const API_BASE_URL = "https://kick.com";
 const GET_FOLLOWING_CHANNELS_API_URL = `${API_BASE_URL}/api/v2/channels/followed`;
-const SESSION_COOKIE_URL = `${API_BASE_URL}/`;
 const SESSION_COOKIE_NAME = "session_token";
 
 export class KickApiImpl implements KickApi {
@@ -100,13 +99,14 @@ export class KickApiImpl implements KickApi {
   }
 
   private async makeRequestHeader(): Promise<Record<string, string>> {
-    // Query by URL instead of domain so only cookies actually applicable to the
-    // API endpoint are returned (correct domain/path matching, and subdomain
-    // cookies outside our host permission are excluded from the start).
+    // Query by domain (not url) and include partitionKey so partitioned
+    // session_token cookies (CHIPS) are visible. Using url filters out
+    // partitioned cookies in Chrome even when partitionKey is set.
     const sessionTokenCookies = await chrome.cookies.getAll({
-      url: SESSION_COOKIE_URL,
+      domain: "kick.com",
       name: SESSION_COOKIE_NAME,
-    });
+      partitionKey: {},
+    } as chrome.cookies.GetAllDetails);
     if (sessionTokenCookies.length === 0) {
       await this.logMissingCookieDiagnostics();
       // The API rejects requests without a Bearer token, so fail fast with a
@@ -132,7 +132,7 @@ export class KickApiImpl implements KickApi {
     try {
       const stores = await chrome.cookies.getAllCookieStores();
       console.error("Kick session_token cookie not found", {
-        url: SESSION_COOKIE_URL,
+        domain: "kick.com",
         cookieStores: stores.map((store) => ({ id: store.id, tabCount: store.tabIds.length })),
       });
     } catch (e) {

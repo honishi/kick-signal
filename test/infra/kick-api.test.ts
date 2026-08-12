@@ -6,13 +6,18 @@ import {
 } from "../../src/domain/model/error";
 import { KickApiImpl } from "../../src/infra/kick-api";
 
-function makeCookie(value: string, expirationDate?: number): chrome.cookies.Cookie {
+function makeCookie(
+  value: string,
+  expirationDate?: number,
+  partitionKey?: { topLevelSite?: string },
+): chrome.cookies.Cookie {
   return {
     domain: ".kick.com",
     expirationDate,
     hostOnly: false,
     httpOnly: false,
     name: "session_token",
+    partitionKey,
     path: "/",
     sameSite: "unspecified",
     secure: true,
@@ -45,14 +50,17 @@ describe("KickApiImpl", () => {
 
   const sentHeaders = () => fetchMock.mock.calls[0][1].headers;
 
+  const expectedGetAllQuery = {
+    domain: "kick.com",
+    name: "session_token",
+    partitionKey: {},
+  };
+
   describe("session_token cookie selection", () => {
-    test("queries cookies by API URL so only applicable cookies are considered", async () => {
+    test("queries partitioned and unpartitioned cookies via domain and partitionKey", async () => {
       getAllMock.mockResolvedValue([makeCookie("token", 1000)]);
       await api.getFollowingChannels(0);
-      expect(getAllMock).toHaveBeenCalledWith({
-        url: "https://kick.com/",
-        name: "session_token",
-      });
+      expect(getAllMock).toHaveBeenCalledWith(expectedGetAllQuery);
     });
 
     test("uses the cookie expiring furthest in the future when duplicates exist", async () => {
@@ -72,6 +80,16 @@ describe("KickApiImpl", () => {
       ]);
       await api.getFollowingChannels(0);
       expect(sentHeaders().Authorization).toBe("Bearer persistent-token");
+    });
+
+    test("selects the latest-expiring token among partitioned cookies", async () => {
+      getAllMock.mockResolvedValue([
+        makeCookie("stale-partitioned-token", 1000, { topLevelSite: "https://kick.com" }),
+        makeCookie("fresh-partitioned-token", 2000, { topLevelSite: "https://kick.com" }),
+      ]);
+      await api.getFollowingChannels(0);
+      expect(getAllMock).toHaveBeenCalledWith(expectedGetAllQuery);
+      expect(sentHeaders().Authorization).toBe("Bearer fresh-partitioned-token");
     });
 
     test("URL-decodes the cookie value", async () => {
