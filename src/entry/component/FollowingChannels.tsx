@@ -145,8 +145,8 @@ function CopyDiagnosticsButton({ error }: { error: FetchError }) {
   }, [copied]);
 
   const onClick = () => {
-    navigator.clipboard
-      .writeText(buildDiagnosticsText(error))
+    buildDiagnosticsText(error)
+      .then((text) => navigator.clipboard.writeText(text))
       .then(() => setCopied(true))
       .catch((e) => console.error("Failed to copy diagnostics", e));
   };
@@ -162,13 +162,26 @@ function CopyDiagnosticsButton({ error }: { error: FetchError }) {
   );
 }
 
-function buildDiagnosticsText(error: FetchError): string {
+async function buildDiagnosticsText(error: FetchError): Promise<string> {
   return [
     `Kick Signal v${chrome.runtime.getManifest().version}`,
     `time: ${new Date().toISOString()}`,
+    `userAgent: ${navigator.userAgent}`,
+    `grantedPermissions: ${JSON.stringify(await getGrantedPermissions())}`,
     `error: ${error.name}`,
     `diagnostics: ${JSON.stringify(error.diagnostics, null, 2)}`,
   ].join("\n");
+}
+
+// Detects revoked site access or policy-blocked hosts, which are invisible in
+// the manifest but break cookie and API access.
+async function getGrantedPermissions(): Promise<unknown> {
+  try {
+    const granted = await chrome.permissions.getAll();
+    return { permissions: granted.permissions ?? [], origins: granted.origins ?? [] };
+  } catch (e) {
+    return { error: String(e) };
+  }
 }
 
 function NoChannelsLabel() {
