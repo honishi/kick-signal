@@ -4,6 +4,7 @@ import {
   NetworkError,
   UnauthorizedError,
 } from "../../src/domain/model/error";
+import { ChromeMessageType } from "../../src/infra/chrome_message/message";
 import { KickApiImpl } from "../../src/infra/kick-api";
 
 function makeCookie(
@@ -30,14 +31,27 @@ function makeCookie(
 describe("KickApiImpl", () => {
   let getAllMock: jest.Mock;
   let fetchMock: jest.Mock;
+  let tabsQueryMock: jest.Mock;
+  let tabsSendMessageMock: jest.Mock;
+  let scriptingExecuteScriptMock: jest.Mock;
   let api: KickApiImpl;
 
   beforeEach(() => {
     getAllMock = jest.fn();
+    tabsQueryMock = jest.fn().mockResolvedValue([]);
+    tabsSendMessageMock = jest.fn();
+    scriptingExecuteScriptMock = jest.fn();
     global.chrome = {
       cookies: {
         getAll: getAllMock,
         getAllCookieStores: jest.fn().mockResolvedValue([]),
+      },
+      tabs: {
+        query: tabsQueryMock,
+        sendMessage: tabsSendMessageMock,
+      },
+      scripting: {
+        executeScript: scriptingExecuteScriptMock,
       },
     } as unknown as typeof chrome;
     fetchMock = jest.fn().mockResolvedValue({
@@ -98,9 +112,75 @@ describe("KickApiImpl", () => {
       expect(sentHeaders().Authorization).toBe("Bearer abc|def");
     });
 
-    test("throws MissingSessionTokenError without sending a request when no session_token cookie exists", async () => {
+    test("throws MissingSessionTokenError when no cookie and no kick.com tab is open", async () => {
       getAllMock.mockResolvedValue([]);
       await expect(api.getFollowingChannels(0)).rejects.toThrow(MissingSessionTokenError);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(tabsQueryMock).toHaveBeenCalled();
+      expect(tabsSendMessageMock).not.toHaveBeenCalled();
+    });
+
+    test("fetches via content-script proxy when cookies API returns nothing", async () => {
+      getAllMock.mockResolvedValue([]);
+      tabsQueryMock.mockResolvedValue([{ id: 42, url: "https://kick.com/" }]);
+      tabsSendMessageMock.mockResolvedValue({
+        messageType: ChromeMessageType.KICK_API_FETCH,
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        contentType: "application/json",
+        body: JSON.stringify({ nextCursor: null, channels: [] }),
+      });
+      await api.getFollowingChannels(0);
+      expect(tabsSendMessageMock).toHaveBeenCalledWith(
+        42,
+        expect.objectContaining({
+          messageType: ChromeMessageType.KICK_API_FETCH,
+          url: "https://kick.com/api/v2/channels/followed",
+        }),
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test("throws UnauthorizedError when content-script proxy returns 401", async () => {
+      getAllMock.mockResolvedValue([]);
+      tabsQueryMock.mockResolvedValue([{ id: 42, url: "https://kick.com/" }]);
+      tabsSendMessageMock.mockResolvedValue({
+        messageType: ChromeMessageType.KICK_API_FETCH,
+        ok: false,
+        status: 401,
+        statusText: "Unauthorized",
+        contentType: "application/json",
+        body: "",
+      });
+      await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test("falls back to MAIN-world injection when sendMessage fails", async () => {
+      getAllMock.mockResolvedValue([]);
+      tabsQueryMock.mockResolvedValue([{ id: 42, url: "https://kick.com/" }]);
+      tabsSendMessageMock.mockRejectedValue(new Error("Could not establish connection"));
+      scriptingExecuteScriptMock.mockResolvedValue([
+        {
+          result: {
+            messageType: ChromeMessageType.KICK_API_FETCH,
+            ok: true,
+            status: 200,
+            statusText: "OK",
+            contentType: "application/json",
+            body: JSON.stringify({ nextCursor: null, channels: [] }),
+          },
+        },
+      ]);
+      await api.getFollowingChannels(0);
+      expect(scriptingExecuteScriptMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          target: { tabId: 42 },
+          world: "MAIN",
+          args: ["https://kick.com/api/v2/channels/followed"],
+        }),
+      );
       expect(fetchMock).not.toHaveBeenCalled();
     });
   });

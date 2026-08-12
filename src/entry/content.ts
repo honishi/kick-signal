@@ -5,10 +5,19 @@ import { container } from "tsyringe";
 import { InjectTokens } from "../di/inject-tokens";
 import { configureDefaultContainer } from "../di/register";
 import { Content } from "../domain/usecase/content";
+import { fetchKickApiInPageContext, isKickApiFetchRequest } from "../infra/kick-content-proxy";
 
 async function listenLoadEvent() {
   unmutePlayerIfMuted();
 }
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (!isKickApiFetchRequest(message)) {
+    return false;
+  }
+  void fetchKickApiInPageContext(message.url).then(sendResponse);
+  return true;
+});
 
 async function unmutePlayerIfMuted() {
   if (!isPlayerPage()) {

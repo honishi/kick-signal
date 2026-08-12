@@ -13,9 +13,10 @@
     "offscreen",
     "notifications",
     "declarativeNetRequestWithHostAccess",
-    "cookies"
+    "cookies",
+    "scripting"
   ],
-  "host_permissions": ["https://kick.com/*", "https://*.kick.com/*"],
+  "host_permissions": ["https://kick.com/*", "*://*.kick.com/*"],
   "declarative_net_request": {
     "rule_resources": [
       {
@@ -28,7 +29,8 @@
   "content_scripts": [
     {
       "js": ["./content.js"],
-      "matches": ["https://kick.com/*", "https://*.kick.com/*"]
+      "matches": ["https://kick.com/*", "https://www.kick.com/*", "*://kick.com/*", "*://*.kick.com/*"],
+      "run_at": "document_idle"
     }
   ],
   "background": {
