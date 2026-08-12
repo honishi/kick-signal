@@ -83,6 +83,9 @@
   "fetchError": {
     "message": "Failed to load channels. Please check that you are logged in to Kick and try again."
   },
+  "missingSessionError": {
+    "message": "No Kick session found (session cookie not found). Please log in to kick.com in this Chrome profile, then reopen this popup."
+  },
   "unauthorizedError": {
     "message": "Not authorized (HTTP 401). Your Kick session may be missing or expired. Please log in to kick.com again, then reopen this popup."
   },

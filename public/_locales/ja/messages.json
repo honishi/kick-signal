@@ -83,6 +83,9 @@
   "fetchError": {
     "message": "チャンネルの読み込みに失敗しました。Kick にログインしていることを確認してから、もう一度試してください。"
   },
+  "missingSessionError": {
+    "message": "Kick のセッションが見つかりません (session cookie 未検出)。この Chrome プロファイルで kick.com にログインしてから、もう一度開いてください。"
+  },
   "unauthorizedError": {
     "message": "認証に失敗しました (HTTP 401)。Kick のセッションが見つからないか、期限切れの可能性があります。kick.com にログインし直してから、もう一度開いてください。"
   },
