@@ -11,7 +11,7 @@ import { KickChannel } from "../../domain/model/kick-channel";
 import { Popup } from "../../domain/usecase/popup";
 import Channel from "./Channel";
 
-type FetchError = "unauthorized" | "blocked" | "generic";
+type FetchError = "missing-session" | "unauthorized" | "blocked" | "generic";
 
 export function FollowingChannels(props: { refreshDate: Date }) {
   const [loading, setLoading] = useState(true);
@@ -35,7 +35,9 @@ export function FollowingChannels(props: { refreshDate: Date }) {
           page++;
         } while (offset && page < MAX_PAGES);
       } catch (e) {
-        if (e instanceof MissingSessionTokenError || e instanceof UnauthorizedError) {
+        if (e instanceof MissingSessionTokenError) {
+          setError("missing-session");
+        } else if (e instanceof UnauthorizedError) {
           setError("unauthorized");
         } else if (e instanceof AccessBlockedError) {
           setError("blocked");
@@ -82,13 +84,15 @@ function LoadingLabel() {
   );
 }
 
+const errorMessageKeys: Record<FetchError, string> = {
+  "missing-session": "missingSessionError",
+  unauthorized: "unauthorizedError",
+  blocked: "accessBlockedError",
+  generic: "fetchError",
+};
+
 function ErrorLabel({ error }: { error: FetchError }) {
-  const messageKey =
-    error === "unauthorized"
-      ? "unauthorizedError"
-      : error === "blocked"
-        ? "accessBlockedError"
-        : "fetchError";
+  const messageKey = errorMessageKeys[error];
   return (
     <div className="m-4 flex w-full items-center gap-2 py-10 text-sm">
       {chrome.i18n.getMessage(messageKey)}
