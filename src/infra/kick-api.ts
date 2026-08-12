@@ -69,7 +69,14 @@ export class KickApiImpl implements KickApi {
     if (sessionTokenCookies.length === 0) {
       return {};
     }
-    const decodedValue = decodeURIComponent(sessionTokenCookies[0].value);
+    // chrome.cookies.getAll returns cookies oldest-first, so when duplicate
+    // session_token cookies exist (e.g. different domain scopes), the first one
+    // can be a stale token from a previous login. Prefer the cookie expiring
+    // furthest in the future, which is the one issued by the most recent login.
+    const latestCookie = sessionTokenCookies.reduce((latest, cookie) =>
+      (cookie.expirationDate ?? 0) > (latest.expirationDate ?? 0) ? cookie : latest,
+    );
+    const decodedValue = decodeURIComponent(latestCookie.value);
     // console.log("decoded session_token", decodedValue);
     return {
       Authorization: "Bearer " + decodedValue,
