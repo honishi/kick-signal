@@ -82,7 +82,10 @@ describe("KickApiImpl", () => {
 
     test("throws MissingSessionTokenError without sending a request when no session_token cookie exists", async () => {
       getAllMock.mockResolvedValue([]);
-      await expect(api.getFollowingChannels(0)).rejects.toThrow(MissingSessionTokenError);
+      await expect(api.getFollowingChannels(0)).rejects.toMatchObject({
+        name: "MissingSessionTokenError",
+        diagnostics: expect.objectContaining({ cookieStores: [] }),
+      });
       expect(fetchMock).not.toHaveBeenCalled();
     });
   });
@@ -92,14 +95,55 @@ describe("KickApiImpl", () => {
       getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);
     });
 
-    test("throws UnauthorizedError on 401 response", async () => {
+    test("throws UnauthorizedError with status diagnostics on 401 response", async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 401 });
       await expect(api.getFollowingChannels(0)).rejects.toThrow(UnauthorizedError);
+      await expect(api.getFollowingChannels(0)).rejects.toMatchObject({
+        diagnostics: expect.objectContaining({ status: 401 }),
+      });
     });
 
     test("throws AccessBlockedError on 403 response", async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 403 });
       await expect(api.getFollowingChannels(0)).rejects.toThrow(AccessBlockedError);
+    });
+
+    test("attaches response metadata and cookie attributes to diagnostics, without the cookie value", async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 403,
+        url: "https://kick.com/api/v2/channels/followed",
+        redirected: false,
+        headers: new Headers({
+          "content-type": "application/json",
+          server: "cloudflare",
+          "cf-ray": "abc123-NRT",
+        }),
+        clone: () => ({ text: async () => '{"error":"blocked"}' }),
+      });
+      const error = await api.getFollowingChannels(0).catch((e) => e);
+      expect(error).toBeInstanceOf(AccessBlockedError);
+      expect(error.diagnostics).toMatchObject({
+        status: 403,
+        cfRay: "abc123-NRT",
+        server: "cloudflare",
+        bodyPreview: '{"error":"blocked"}',
+        sessionCookie: expect.objectContaining({ domain: ".kick.com", valueLength: 11 }),
+      });
+      expect(JSON.stringify(error.diagnostics)).not.toContain("valid-token");
+    });
+
+    test("includes all cookie candidates in diagnostics when duplicates exist, without values", async () => {
+      getAllMock.mockResolvedValue([
+        makeCookie("stale-token", 1000),
+        makeCookie("fresh-token", 2000),
+      ]);
+      fetchMock.mockResolvedValue({ ok: false, status: 401 });
+      const error = await api.getFollowingChannels(0).catch((e) => e);
+      expect(error.diagnostics.sessionCookie).toMatchObject({ candidateCount: 2 });
+      expect(error.diagnostics.sessionCookie.candidates).toHaveLength(2);
+      expect(JSON.stringify(error.diagnostics)).not.toContain("stale-token");
+      expect(JSON.stringify(error.diagnostics)).not.toContain("fresh-token");
     });
 
     test("throws a plain Error on other non-ok responses", async () => {
