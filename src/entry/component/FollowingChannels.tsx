@@ -91,9 +91,7 @@ function LoadingLabel() {
   }, []);
 
   const loadingDots = ".".repeat(dots);
-  return (
-    <div className="m-4 flex w-full items-center gap-2 py-2 text-sm">Loading {loadingDots}</div>
-  );
+  return <div className="m-4 flex items-center gap-2 py-2 text-sm">Loading {loadingDots}</div>;
 }
 
 const errorMessageKeys: Record<FetchErrorKind, string> = {
@@ -105,7 +103,7 @@ const errorMessageKeys: Record<FetchErrorKind, string> = {
 
 function ErrorLabel({ error }: { error: FetchError }) {
   return (
-    <div className="m-4 flex w-full flex-col items-start gap-2 py-10 text-sm">
+    <div className="m-4 flex flex-col items-start gap-2 py-10 text-sm">
       <div>{chrome.i18n.getMessage(errorMessageKeys[error.kind])}</div>
       <DiagnosticsSummary error={error} />
       <CopyDiagnosticsButton error={error} />
@@ -204,7 +202,7 @@ async function getGrantedPermissions(): Promise<unknown> {
 
 function NoChannelsLabel() {
   return (
-    <div className="m-4 flex w-full items-center gap-2 py-10 text-sm">
+    <div className="m-4 flex items-center gap-2 py-10 text-sm">
       {chrome.i18n.getMessage("noLiveStreams")}
       <img src={randomNoChannelImage()} width="24" alt="No channels" />
     </div>
