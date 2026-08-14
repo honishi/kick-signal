@@ -105,7 +105,7 @@ const errorMessageKeys: Record<FetchErrorKind, string> = {
 
 function ErrorLabel({ error }: { error: FetchError }) {
   return (
-    <div className="m-4 flex w-full flex-col items-start gap-2 py-10 text-sm">
+    <div className="m-4 flex flex-col items-start gap-2 py-10 text-sm">
       <div>{chrome.i18n.getMessage(errorMessageKeys[error.kind])}</div>
       <DiagnosticsSummary error={error} />
       <CopyDiagnosticsButton error={error} />
