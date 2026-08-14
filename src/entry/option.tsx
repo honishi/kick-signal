@@ -5,8 +5,8 @@ import { container } from "tsyringe";
 
 import { InjectTokens } from "../di/inject-tokens";
 import { configureDefaultContainer } from "../di/register";
-import { Option } from "../domain/usecase/option";
 import { SoundType } from "../domain/model/sound-type";
+import { Option } from "../domain/usecase/option";
 
 const MAX_CUSTOM_SOUND_FILE_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
 const CUSTOM_SOUND_STATUS_RESET_DELAY_MS = 3000;
