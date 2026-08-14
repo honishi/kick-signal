@@ -11,7 +11,7 @@ import {
 } from "../../domain/model/error";
 import { KickChannel } from "../../domain/model/kick-channel";
 import { Popup } from "../../domain/usecase/popup";
-import Channel from "./Channel";
+import { LiveChannelCard, OfflineChannelRow } from "./Channel";
 
 type FetchErrorKind = "missing-session" | "unauthorized" | "blocked" | "generic";
 
@@ -73,7 +73,7 @@ export function FollowingChannels(props: { refreshDate: Date }) {
 
   return (
     <>
-      {channels.length > 0 && <ChannelGrid channels={channels} />}
+      {channels.length > 0 && <ChannelSections channels={channels} />}
       {loading && <LoadingLabel />}
     </>
   );
@@ -199,12 +199,49 @@ function randomNoChannelImage() {
   return imageFiles[randomIndex];
 }
 
-function ChannelGrid({ channels }: { channels: KickChannel[] }) {
+function ChannelSections({ channels }: { channels: KickChannel[] }) {
+  const liveChannels = channels
+    .filter((channel) => channel.isLive)
+    .sort((a, b) => b.viewerCount - a.viewerCount);
+  const offlineChannels = channels.filter((channel) => !channel.isLive);
+
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {channels.map((p) => (
-        <Channel channel={p} key={p.channelSlug} className={p.isLive ? "mb-2" : ""} />
-      ))}
-    </div>
+    <>
+      {liveChannels.length > 0 && (
+        <section>
+          <div className="flex items-center gap-2 pt-3.5 pb-2">
+            <span className="h-[7px] w-[7px] flex-none rounded-full bg-[#e5342a]" />
+            <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-[#3d3d3d] dark:text-[#d0d0d0]">
+              {chrome.i18n.getMessage("liveSection")} {liveChannels.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-3 pb-3.5">
+            {liveChannels.map((channel) => (
+              <LiveChannelCard channel={channel} key={channel.channelSlug} />
+            ))}
+          </div>
+        </section>
+      )}
+      {offlineChannels.length > 0 && (
+        <section>
+          <div
+            className={
+              liveChannels.length > 0
+                ? "border-t border-[#e0e0e0] py-[11px] dark:border-[#333333]"
+                : "py-[11px]"
+            }
+          >
+            <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-[#8a8a8a]">
+              {chrome.i18n.getMessage("offlineSection")} {offlineChannels.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-x-3 gap-y-[2px] pb-1.5">
+            {offlineChannels.map((channel) => (
+              <OfflineChannelRow channel={channel} key={channel.channelSlug} />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
   );
 }

@@ -54,6 +54,7 @@ describe("OptionImpl", () => {
     mockKickApi = {
       getLiveChannels: jest.fn().mockResolvedValue([]),
       getFollowingChannels: jest.fn().mockResolvedValue({ next: null, channels: [] }),
+      getLivestream: jest.fn().mockResolvedValue(undefined),
     };
 
     // Create the option instance with mocked dependencies

@@ -1,5 +1,5 @@
-import { SoundType } from "../model/sound-type";
 import { CustomSoundData } from "../model/custom-sound";
+import { SoundType } from "../model/sound-type";
 
 export interface BrowserApi {
   startSendingKeepAliveFromOffscreen(): Promise<void>;

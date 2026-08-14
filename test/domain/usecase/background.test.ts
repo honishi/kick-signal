@@ -80,6 +80,7 @@ describe("BackgroundImpl", () => {
     mockKickApi = {
       getLiveChannels: jest.fn().mockResolvedValue([]),
       getFollowingChannels: jest.fn().mockResolvedValue({ next: null, channels: [] }),
+      getLivestream: jest.fn().mockResolvedValue(undefined),
     };
 
     // Create the background instance with mocked dependencies

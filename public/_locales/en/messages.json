@@ -97,5 +97,19 @@
   },
   "accessBlockedError": {
     "message": "Access to Kick was blocked (HTTP 403). This is usually not a login issue — a VPN, proxy, or network-level protection may be the cause. Logging in again is unlikely to help."
+  },
+  "liveSection": {
+    "message": "Live"
+  },
+  "offlineSection": {
+    "message": "Offline"
+  },
+  "autoOpenToggle": {
+    "message": "Auto launch for $USER$",
+    "placeholders": {
+      "user": {
+        "content": "$1"
+      }
+    }
   }
 }

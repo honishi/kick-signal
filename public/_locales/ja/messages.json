@@ -97,5 +97,19 @@
   },
   "accessBlockedError": {
     "message": "Kick へのアクセスがブロックされました (HTTP 403)。ログインの問題ではないことが多く、VPN やプロキシ、ネットワーク側の保護機能が原因の可能性があります。再ログインでは解決しない場合があります。"
+  },
+  "liveSection": {
+    "message": "Live"
+  },
+  "offlineSection": {
+    "message": "オフライン"
+  },
+  "autoOpenToggle": {
+    "message": "$USER$ の自動入場",
+    "placeholders": {
+      "user": {
+        "content": "$1"
+      }
+    }
   }
 }

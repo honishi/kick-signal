@@ -83,6 +83,7 @@ describe("PopupImpl", () => {
     mockKickApi = {
       getLiveChannels: jest.fn().mockResolvedValue([]),
       getFollowingChannels: jest.fn().mockResolvedValue(sampleChannels),
+      getLivestream: jest.fn().mockResolvedValue(undefined),
     };
 
     // Create the popup instance with mocked dependencies

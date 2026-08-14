@@ -1,6 +1,6 @@
 import { BrowserApi } from "../domain/infra-interface/browser-api";
-import { SoundType } from "../domain/model/sound-type";
 import { CustomSoundData } from "../domain/model/custom-sound";
+import { SoundType } from "../domain/model/sound-type";
 import { ChromeMessage, ChromeMessageType } from "./chrome_message/message";
 
 const SHOW_NOTIFICATION_KEY = "showNotification";
