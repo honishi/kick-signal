@@ -8,7 +8,7 @@ import {
   UnauthorizedError,
 } from "../domain/model/error";
 import { KickChannel, KickChannels } from "../domain/model/kick-channel";
-import { LivestreamThumbnail } from "../domain/model/livestream-thumbnail";
+import { Livestream } from "../domain/model/livestream";
 import { KickChannelResponse } from "./model/kick-channel-response";
 import { KickLivestreamResponse } from "./model/kick-livestream-response";
 
@@ -65,15 +65,21 @@ export class KickApiImpl implements KickApi {
     };
   }
 
-  async getLivestreamThumbnail(channelSlug: string): Promise<LivestreamThumbnail | undefined> {
+  async getLivestream(channelSlug: string): Promise<Livestream | undefined> {
     const url = `${API_BASE_URL}/api/v2/channels/${encodeURIComponent(channelSlug)}/livestream`;
     const response = await this.fetchKick(url);
     const json: KickLivestreamResponse = await response.json();
-    const thumbnail = json.data?.thumbnail;
-    if (!thumbnail?.src) {
+    if (!json.data) {
       return undefined;
     }
-    return { src: thumbnail.src, srcset: thumbnail.srcset ?? null };
+    const thumbnail = json.data.thumbnail;
+    const createdAt = json.data.created_at ? new Date(json.data.created_at) : undefined;
+    return {
+      thumbnail: thumbnail?.src
+        ? { src: thumbnail.src, srcset: thumbnail.srcset ?? null }
+        : undefined,
+      startedAt: createdAt && !isNaN(createdAt.getTime()) ? createdAt : undefined,
+    };
   }
 
   private async fetchKick(url: string): Promise<Response> {

@@ -90,16 +90,17 @@ describe("KickApiImpl", () => {
     });
   });
 
-  describe("getLivestreamThumbnail", () => {
+  describe("getLivestream", () => {
     beforeEach(() => {
       getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);
     });
 
-    test("returns the thumbnail src and srcset for a live channel", async () => {
+    test("returns the thumbnail and start time for a live channel", async () => {
       fetchMock.mockResolvedValue({
         ok: true,
         json: async () => ({
           data: {
+            created_at: "2026-08-14T08:57:34.000000Z",
             thumbnail: {
               src: "https://images.kick.com/video_thumbnails/a/b/720.webp",
               srcset: "https://images.kick.com/video_thumbnails/a/b/1080.webp 1920w",
@@ -107,24 +108,44 @@ describe("KickApiImpl", () => {
           },
         }),
       });
-      const thumbnail = await api.getLivestreamThumbnail("somechannel");
+      const livestream = await api.getLivestream("somechannel");
       expect(fetchMock.mock.calls[0][0]).toBe(
         "https://kick.com/api/v2/channels/somechannel/livestream",
       );
-      expect(thumbnail).toEqual({
-        src: "https://images.kick.com/video_thumbnails/a/b/720.webp",
-        srcset: "https://images.kick.com/video_thumbnails/a/b/1080.webp 1920w",
+      expect(livestream).toEqual({
+        thumbnail: {
+          src: "https://images.kick.com/video_thumbnails/a/b/720.webp",
+          srcset: "https://images.kick.com/video_thumbnails/a/b/1080.webp 1920w",
+        },
+        startedAt: new Date("2026-08-14T08:57:34.000000Z"),
       });
     });
 
     test("returns undefined when the channel is offline (data is null)", async () => {
       fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: null }) });
-      await expect(api.getLivestreamThumbnail("somechannel")).resolves.toBeUndefined();
+      await expect(api.getLivestream("somechannel")).resolves.toBeUndefined();
     });
 
-    test("returns undefined when the livestream has no thumbnail yet", async () => {
-      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: { thumbnail: null } }) });
-      await expect(api.getLivestreamThumbnail("somechannel")).resolves.toBeUndefined();
+    test("returns a livestream without thumbnail when the CDN has not generated one yet", async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { created_at: "2026-08-14T08:57:34.000000Z", thumbnail: null } }),
+      });
+      await expect(api.getLivestream("somechannel")).resolves.toEqual({
+        thumbnail: undefined,
+        startedAt: new Date("2026-08-14T08:57:34.000000Z"),
+      });
+    });
+
+    test("omits startedAt when created_at is missing or invalid", async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { created_at: "not-a-date", thumbnail: null } }),
+      });
+      await expect(api.getLivestream("somechannel")).resolves.toEqual({
+        thumbnail: undefined,
+        startedAt: undefined,
+      });
     });
   });
 

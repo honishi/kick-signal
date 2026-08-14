@@ -28,6 +28,7 @@ While offline:
 
 export type KickLivestreamResponse = {
   data: {
+    created_at?: string | null;
     thumbnail?: {
       src?: string;
       srcset?: string;
