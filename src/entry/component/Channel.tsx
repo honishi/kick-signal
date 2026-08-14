@@ -8,6 +8,11 @@ import { KickChannel } from "../../domain/model/kick-channel";
 import { Livestream } from "../../domain/model/livestream";
 import { Popup } from "../../domain/usecase/popup";
 
+// Shared style for the semi-transparent dark badges overlaid on thumbnails
+// (uptime, category, viewer count). Common to light and dark themes.
+const darkBadgeClass =
+  "rounded-[3px] bg-[#101010]/70 px-[5px] py-[3px] font-mono text-[9px] leading-none font-semibold text-[#f0f0f0]";
+
 export function LiveChannelCard(props: { channel: KickChannel; className?: string }) {
   const popup = container.resolve<Popup>(InjectTokens.Popup);
   const { isChecked, setAutoOpen } = useAutoOpen(props.channel.channelSlug);
@@ -31,71 +36,73 @@ export function LiveChannelCard(props: { channel: KickChannel; className?: strin
 
   const title = props.channel.sessionTitle ?? "";
   const userName = props.channel.userUsername;
+  const viewerCount = props.channel.viewerCount;
 
   return (
     <article
       onClick={() => openStream(props.channel)}
       className={twMerge(
-        "group cursor-pointer overflow-hidden rounded-[10px] border border-black/10 bg-white transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_6px_16px_rgba(15,18,22,0.16)] dark:border-white/10 dark:bg-white/5",
+        "cursor-pointer overflow-hidden rounded-lg border border-[#e3e3e3] bg-white transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_6px_16px_rgba(16,16,16,0.14)] dark:border-[#333333] dark:bg-[#1b1b1b] dark:hover:shadow-[0_6px_16px_rgba(0,0,0,0.5)]",
         props.className,
       )}
     >
-      {/* Thumbnail */}
-      <div className="relative aspect-video bg-black/10 dark:bg-white/10">
+      {/* Thumbnail with overlays: LIVE + uptime (top-left), auto-open toggle
+          (top-right), category (bottom-left), viewer count (bottom-right). */}
+      <div className="relative aspect-video bg-[#e6e6e6] dark:bg-[#2a2a2a]">
         <ThumbnailImage thumbnail={livestream?.thumbnail} />
-        <div className="absolute top-2 left-2 flex items-center gap-[5px]">
-          <span className="rounded-[3px] bg-[#e5342a] px-[5px] py-1 font-mono text-[9px] leading-none font-bold tracking-[0.06em] text-white">
+        <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+          <span className="rounded-[3px] bg-[#e5342a] px-1 py-[3px] font-mono text-[9px] leading-none font-bold text-white">
             LIVE
           </span>
           {livestream?.startedAt && <UptimeBadge startedAt={livestream.startedAt} />}
         </div>
-        <span className="absolute right-2 bottom-2 rounded-[3px] bg-black/75 px-1.5 py-1 font-mono text-[10px] leading-none font-semibold text-white">
-          {props.channel.viewerCount.toLocaleString()} viewers
-        </span>
-        <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-          <span className="bg-kick-green-for-light dark:bg-kick-green-for-dark rounded-md px-3.5 py-2 text-[13px] font-bold text-black">
-            ▶ {chrome.i18n.getMessage("enterStream")}
-          </span>
+        <div className="absolute top-1.5 right-1.5">
+          <AutoOpenToggle
+            userName={userName}
+            isChecked={isChecked}
+            onChange={setAutoOpen}
+            width={34}
+            height={19}
+            handleDiameter={15}
+            onThumbnail={true}
+          />
         </div>
+        {props.channel.categoryName && (
+          <span
+            className={twMerge(
+              darkBadgeClass,
+              "absolute bottom-1.5 left-1.5 max-w-[100px] truncate",
+            )}
+            title={props.channel.categoryName}
+          >
+            {props.channel.categoryName}
+          </span>
+        )}
+        <span
+          className={twMerge(darkBadgeClass, "absolute right-1.5 bottom-1.5 tabular-nums")}
+          title={`${viewerCount.toLocaleString()} viewers`}
+        >
+          {viewerCount.toLocaleString()}
+        </span>
       </div>
-      {/* Channel info */}
-      <div className="flex items-center gap-2 px-2 pt-2.5 pb-3">
+      {/* Channel info: title on the first line, streamer name on the second. */}
+      <div className="flex items-center gap-2 px-[10px] pt-[9px] pb-[11px]">
         <ProfileImage
           imageUrl={props.channel.profilePicture ?? undefined}
           isLive={true}
           className="h-7 w-7"
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          {/* Reserve two lines so cards in the same row keep aligned info rows. */}
-          <div className="line-clamp-2 min-h-[2lh] text-[13px] break-words" title={title}>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="truncate text-xs" title={title}>
             {title}
           </div>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span
-              className="min-w-0 flex-none truncate text-[13px] font-semibold text-gray-600 dark:text-gray-300"
-              style={{ maxWidth: props.channel.categoryName ? "60%" : "100%" }}
-              title={userName}
-            >
-              {userName}
-            </span>
-            {props.channel.categoryName && (
-              <span
-                className="min-w-0 truncate rounded bg-black/10 px-1.5 py-0.5 text-[11px] text-black dark:bg-white/10 dark:text-white"
-                title={props.channel.categoryName}
-              >
-                {props.channel.categoryName}
-              </span>
-            )}
+          <div
+            className="truncate text-xs font-semibold text-[#5a5a5a] dark:text-[#b8b8b8]"
+            title={userName}
+          >
+            {userName}
           </div>
         </div>
-        <AutoOpenToggle
-          isChecked={isChecked}
-          onChange={setAutoOpen}
-          width={38}
-          height={21}
-          handleDiameter={17}
-          showLabel={true}
-        />
       </div>
     </article>
   );
@@ -108,7 +115,7 @@ export function OfflineChannelRow(props: { channel: KickChannel; className?: str
     <div
       onClick={() => openStream(props.channel)}
       className={twMerge(
-        "flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-black/5 dark:hover:bg-white/5",
+        "flex cursor-pointer items-center gap-[9px] rounded-md px-1 py-1.5 hover:bg-[#e6e6e6] dark:hover:bg-[#262626]",
         props.className,
       )}
     >
@@ -118,18 +125,19 @@ export function OfflineChannelRow(props: { channel: KickChannel; className?: str
         className="h-7 w-7"
       />
       <div
-        className="min-w-0 flex-1 truncate text-[13px] text-gray-500"
+        className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]"
         title={props.channel.userUsername}
       >
         {props.channel.userUsername}
       </div>
       <AutoOpenToggle
+        userName={props.channel.userUsername}
         isChecked={isChecked}
         onChange={setAutoOpen}
         width={38}
         height={21}
         handleDiameter={17}
-        showLabel={false}
+        onThumbnail={false}
       />
     </div>
   );
@@ -165,7 +173,7 @@ function ThumbnailImage(props: { thumbnail: Livestream["thumbnail"] }) {
   if (!props.thumbnail || failed) {
     return (
       <div className="flex h-full w-full items-center justify-center">
-        <span className="font-mono text-[10px] font-bold tracking-[0.08em] text-gray-400">
+        <span className="font-mono text-[9px] leading-none font-bold tracking-[0.08em] text-[#9a9a9a]">
           NO THUMBNAIL
         </span>
       </div>
@@ -195,7 +203,7 @@ function UptimeBadge(props: { startedAt: Date }) {
   }, []);
 
   return (
-    <span className="rounded-[3px] bg-black/70 px-[5px] py-1 font-mono text-[9px] leading-none font-semibold text-white">
+    <span className="rounded-[3px] bg-[#101010]/70 px-1 py-[3px] font-mono text-[9px] leading-none font-semibold text-[#f0f0f0] tabular-nums">
       {formatUptime(now.getTime() - props.startedAt.getTime())}
     </span>
   );
@@ -210,29 +218,47 @@ function formatUptime(elapsedMs: number): string {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
+// The existing green definitions (tailwind.css); react-switch takes hex colors
+// as props, so resolve the theme variant here instead of via CSS classes.
+function kickGreen(): string {
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "#87f950" : "#6cc740";
+}
+
 function AutoOpenToggle(props: {
+  userName: string;
   isChecked: boolean | undefined;
   onChange: (checked: boolean) => Promise<void>;
   width: number;
   height: number;
   handleDiameter: number;
-  showLabel: boolean;
+  // Thumbnail-overlay variant: dark track and a light outline so the toggle
+  // stays visible on top of bright imagery.
+  onThumbnail: boolean;
 }) {
   if (props.isChecked === undefined) {
     return <div style={{ width: `${props.width}px` }} />;
   }
 
+  const tooltip = chrome.i18n.getMessage("autoOpenToggle", [props.userName]);
+  const trackColor = props.onThumbnail ? "#303030" : "#9a9a9a";
+
   return (
     // Keep toggle clicks from bubbling up to the card/row open-stream handler.
     <div
-      className="flex flex-none flex-col items-center gap-[3px]"
+      className={twMerge(
+        "flex flex-none leading-none",
+        props.onThumbnail && "rounded-full border border-[#f0f0f0]/35",
+      )}
+      title={tooltip}
       onClick={(e) => e.stopPropagation()}
     >
       <Switch
         checked={props.isChecked}
         onChange={props.onChange}
-        onColor="#a0a0a0"
-        onHandleColor="#6ad33e"
+        onColor={trackColor}
+        offColor={trackColor}
+        onHandleColor={kickGreen()}
+        offHandleColor="#ffffff"
         handleDiameter={props.handleDiameter}
         uncheckedIcon={false}
         checkedIcon={false}
@@ -240,12 +266,8 @@ function AutoOpenToggle(props: {
         activeBoxShadow="0px 0px 1px 10px rgba(0, 0, 0, 0.2)"
         height={props.height}
         width={props.width}
+        aria-label={tooltip}
       />
-      {props.showLabel && (
-        <span className="font-mono text-[9px] leading-none tracking-[0.04em] text-gray-400">
-          AUTO
-        </span>
-      )}
     </div>
   );
 }

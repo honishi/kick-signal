@@ -104,7 +104,12 @@
   "offlineSection": {
     "message": "Offline"
   },
-  "enterStream": {
-    "message": "Watch"
+  "autoOpenToggle": {
+    "message": "Auto launch for $USER$",
+    "placeholders": {
+      "user": {
+        "content": "$1"
+      }
+    }
   }
 }

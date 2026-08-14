@@ -208,14 +208,14 @@ function ChannelSections({ channels }: { channels: KickChannel[] }) {
   return (
     <>
       {liveChannels.length > 0 && (
-        <section className="pr-4">
-          <div className="flex items-center gap-2 pb-2">
+        <section>
+          <div className="flex items-center gap-2 pt-3.5 pb-2">
             <span className="h-[7px] w-[7px] flex-none rounded-full bg-[#e5342a]" />
-            <span className="text-xs font-bold tracking-[0.06em] whitespace-nowrap text-gray-600 dark:text-gray-300">
+            <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-[#3d3d3d] dark:text-[#d0d0d0]">
               {chrome.i18n.getMessage("liveSection")} {liveChannels.length}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-3 pb-3">
+          <div className="grid grid-cols-3 gap-3 pb-3.5">
             {liveChannels.map((channel) => (
               <LiveChannelCard channel={channel} key={channel.channelSlug} />
             ))}
@@ -223,19 +223,19 @@ function ChannelSections({ channels }: { channels: KickChannel[] }) {
         </section>
       )}
       {offlineChannels.length > 0 && (
-        <section
-          className={
-            liveChannels.length > 0
-              ? "border-t border-black/10 pt-3 pr-4 dark:border-white/10"
-              : "pr-4"
-          }
-        >
-          <div className="pb-2">
-            <span className="text-xs font-bold tracking-[0.06em] whitespace-nowrap text-gray-400">
+        <section>
+          <div
+            className={
+              liveChannels.length > 0
+                ? "border-t border-[#e0e0e0] py-[11px] dark:border-[#333333]"
+                : "py-[11px]"
+            }
+          >
+            <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-[#8a8a8a]">
               {chrome.i18n.getMessage("offlineSection")} {offlineChannels.length}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-x-3 gap-y-0.5">
+          <div className="grid grid-cols-3 gap-x-3 gap-y-[2px] pb-1.5">
             {offlineChannels.map((channel) => (
               <OfflineChannelRow channel={channel} key={channel.channelSlug} />
             ))}
