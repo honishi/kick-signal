@@ -59,22 +59,30 @@ export function LiveChannelCard(props: { channel: KickChannel; className?: strin
         </div>
       </div>
       {/* Channel info */}
-      <div className="flex items-center gap-2.5 px-3 pt-2.5 pb-3">
+      <div className="flex items-center gap-2 px-2 pt-2.5 pb-3">
         <ProfileImage
           imageUrl={props.channel.profilePicture ?? undefined}
           isLive={true}
-          className="h-[34px] w-[34px]"
+          className="h-7 w-7"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <div className="truncate text-[13px]" title={title}>
+          {/* Reserve two lines so cards in the same row keep aligned info rows. */}
+          <div className="line-clamp-2 min-h-[2lh] text-[13px] break-words" title={title}>
             {title}
           </div>
-          <div className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-[13px] font-semibold text-gray-600 dark:text-gray-300">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className="min-w-0 flex-none truncate text-[13px] font-semibold text-gray-600 dark:text-gray-300"
+              style={{ maxWidth: props.channel.categoryName ? "60%" : "100%" }}
+              title={userName}
+            >
               {userName}
             </span>
             {props.channel.categoryName && (
-              <span className="truncate rounded bg-black/10 px-1.5 py-0.5 text-[11px] text-black dark:bg-white/10 dark:text-white">
+              <span
+                className="min-w-0 truncate rounded bg-black/10 px-1.5 py-0.5 text-[11px] text-black dark:bg-white/10 dark:text-white"
+                title={props.channel.categoryName}
+              >
                 {props.channel.categoryName}
               </span>
             )}
@@ -83,9 +91,9 @@ export function LiveChannelCard(props: { channel: KickChannel; className?: strin
         <AutoOpenToggle
           isChecked={isChecked}
           onChange={setAutoOpen}
-          width={42}
-          height={23}
-          handleDiameter={19}
+          width={38}
+          height={21}
+          handleDiameter={17}
           showLabel={true}
         />
       </div>
@@ -168,7 +176,7 @@ function ThumbnailImage(props: { thumbnail: Livestream["thumbnail"] }) {
     <img
       src={props.thumbnail.src}
       srcSet={props.thumbnail.srcset ?? undefined}
-      sizes="320px"
+      sizes="210px"
       alt=""
       loading="lazy"
       decoding="async"

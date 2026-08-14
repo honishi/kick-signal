@@ -215,7 +215,7 @@ function ChannelSections({ channels }: { channels: KickChannel[] }) {
               {chrome.i18n.getMessage("liveSection")} {liveChannels.length}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-3 pb-3">
+          <div className="grid grid-cols-3 gap-3 pb-3">
             {liveChannels.map((channel) => (
               <LiveChannelCard channel={channel} key={channel.channelSlug} />
             ))}
