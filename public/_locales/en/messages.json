@@ -90,7 +90,7 @@
     "message": "Copied!"
   },
   "missingSessionError": {
-    "message": "No Kick session found (session cookie not found). Please log in to kick.com in this Chrome profile, then reopen this popup."
+    "message": "No Kick session found. If you logged in to Kick with \"Continue with Google\" or Apple, that can prevent this extension from reading your session. Fix: log out of kick.com, then log back in using the email/password form (use \"Forgot password?\" to set one if needed), and reopen this popup."
   },
   "unauthorizedError": {
     "message": "Not authorized (HTTP 401). Your Kick session may be missing or expired. Please log in to kick.com again, then reopen this popup."
