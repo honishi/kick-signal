@@ -167,10 +167,28 @@ async function buildDiagnosticsText(error: FetchError): Promise<string> {
     `Kick Signal v${chrome.runtime.getManifest().version}`,
     `time: ${new Date().toISOString()}`,
     `userAgent: ${navigator.userAgent}`,
+    `browser: ${JSON.stringify(await getBrowserBrands())}`,
     `grantedPermissions: ${JSON.stringify(await getGrantedPermissions())}`,
     `error: ${error.name}`,
     `diagnostics: ${JSON.stringify(error.diagnostics, null, 2)}`,
   ].join("\n");
+}
+
+// Identifies masquerading browsers: the UA string of Brave, Vivaldi, etc.
+// reports plain Chrome, but userAgentData brands (and Brave's own API)
+// reveal the actual browser.
+async function getBrowserBrands(): Promise<unknown> {
+  try {
+    const nav = navigator as {
+      userAgentData?: { brands?: { brand: string; version: string }[] };
+      brave?: { isBrave?: () => Promise<boolean> };
+    };
+    const brands = nav.userAgentData?.brands ?? null;
+    const isBrave = (await nav.brave?.isBrave?.()) ?? false;
+    return { brands, isBrave };
+  } catch (e) {
+    return { error: String(e) };
+  }
 }
 
 // Detects revoked site access or policy-blocked hosts, which are invisible in
