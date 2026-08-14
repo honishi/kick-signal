@@ -4,10 +4,12 @@ import { InjectTokens } from "../../di/inject-tokens";
 import { BrowserApi } from "../infra-interface/browser-api";
 import { KickApi } from "../infra-interface/kick-api";
 import { KickChannels } from "../model/kick-channel";
+import { LivestreamThumbnail } from "../model/livestream-thumbnail";
 import { defaultBadgeBackgroundColor, suspendedBadgeBackgroundColor } from "./colors";
 
 export interface Popup {
   getFollowingChannels(offset: number): Promise<KickChannels>;
+  getLivestreamThumbnail(channelSlug: string): Promise<LivestreamThumbnail | undefined>;
   setBadgeNumber(number: number): Promise<void>;
   isSuspended(): Promise<boolean>;
   setSuspended(suspended: boolean): Promise<void>;
@@ -27,6 +29,10 @@ export class PopupImpl implements Popup {
 
   async getFollowingChannels(offset: number): Promise<KickChannels> {
     return this.kickApi.getFollowingChannels(offset);
+  }
+
+  async getLivestreamThumbnail(channelSlug: string): Promise<LivestreamThumbnail | undefined> {
+    return this.kickApi.getLivestreamThumbnail(channelSlug);
   }
 
   async setBadgeNumber(number: number): Promise<void> {

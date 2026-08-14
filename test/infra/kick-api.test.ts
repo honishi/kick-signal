@@ -90,6 +90,44 @@ describe("KickApiImpl", () => {
     });
   });
 
+  describe("getLivestreamThumbnail", () => {
+    beforeEach(() => {
+      getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);
+    });
+
+    test("returns the thumbnail src and srcset for a live channel", async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: {
+            thumbnail: {
+              src: "https://images.kick.com/video_thumbnails/a/b/720.webp",
+              srcset: "https://images.kick.com/video_thumbnails/a/b/1080.webp 1920w",
+            },
+          },
+        }),
+      });
+      const thumbnail = await api.getLivestreamThumbnail("somechannel");
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        "https://kick.com/api/v2/channels/somechannel/livestream",
+      );
+      expect(thumbnail).toEqual({
+        src: "https://images.kick.com/video_thumbnails/a/b/720.webp",
+        srcset: "https://images.kick.com/video_thumbnails/a/b/1080.webp 1920w",
+      });
+    });
+
+    test("returns undefined when the channel is offline (data is null)", async () => {
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: null }) });
+      await expect(api.getLivestreamThumbnail("somechannel")).resolves.toBeUndefined();
+    });
+
+    test("returns undefined when the livestream has no thumbnail yet", async () => {
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: { thumbnail: null } }) });
+      await expect(api.getLivestreamThumbnail("somechannel")).resolves.toBeUndefined();
+    });
+  });
+
   describe("API error handling", () => {
     beforeEach(() => {
       getAllMock.mockResolvedValue([makeCookie("valid-token", 1000)]);

@@ -5,6 +5,7 @@ import { container } from "tsyringe";
 
 import { InjectTokens } from "../../di/inject-tokens";
 import { KickChannel } from "../../domain/model/kick-channel";
+import { LivestreamThumbnail } from "../../domain/model/livestream-thumbnail";
 import { Popup } from "../../domain/usecase/popup";
 
 const gridItemWidth = 240;
@@ -17,6 +18,7 @@ export default function Channel(props: { channel: KickChannel; className?: strin
     await chrome.tabs.create({ active: true, url: makeLiveUrl(props.channel) });
   };
   const [isChecked, setIsChecked] = useState<boolean | undefined>(undefined);
+  const [thumbnail, setThumbnail] = useState<LivestreamThumbnail | undefined>(undefined);
 
   useEffect(() => {
     async function fetchIsAutoOpen() {
@@ -25,6 +27,25 @@ export default function Channel(props: { channel: KickChannel; className?: strin
     }
     fetchIsAutoOpen();
   }, [props.channel.channelSlug]);
+
+  useEffect(() => {
+    if (!props.channel.isLive) {
+      return;
+    }
+    let cancelled = false;
+    popup
+      .getLivestreamThumbnail(props.channel.channelSlug)
+      .then((thumbnail) => {
+        if (!cancelled) {
+          setThumbnail(thumbnail);
+        }
+      })
+      // A missing thumbnail is cosmetic; the card still works without it.
+      .catch((e) => console.log("Failed to fetch livestream thumbnail", e));
+    return () => {
+      cancelled = true;
+    };
+  }, [props.channel.channelSlug, props.channel.isLive]);
 
   async function handleChange(checked: boolean) {
     setIsChecked(checked);
@@ -40,8 +61,11 @@ export default function Channel(props: { channel: KickChannel; className?: strin
   const toolTip = props.channel.isLive ? `${title} (${userName})` : undefined;
 
   return (
-    <div className={twMerge("flex h-16 items-center justify-between pr-8", props.className)}>
+    <div className={twMerge("flex min-h-16 items-center justify-between pr-8", props.className)}>
       <a href="" onClick={onClick} className="block w-full transition-transform hover:scale-[1.03]">
+        {thumbnail && (
+          <LivestreamThumbnailImage thumbnail={thumbnail} className="mb-2" title={toolTip} />
+        )}
         {/* Channel info */}
         <div className="flex min-w-0 items-center" style={{ maxWidth: `${gridItemWidth}px` }}>
           <div className="flex-none">
@@ -78,6 +102,25 @@ export default function Channel(props: { channel: KickChannel; className?: strin
         width={32}
       />
     </div>
+  );
+}
+
+function LivestreamThumbnailImage(props: {
+  thumbnail: LivestreamThumbnail;
+  title?: string;
+  className?: string;
+}) {
+  return (
+    <img
+      src={props.thumbnail.src}
+      srcSet={props.thumbnail.srcset ?? undefined}
+      sizes={`${gridItemWidth}px`}
+      alt=""
+      title={props.title}
+      loading="lazy"
+      className={twMerge("aspect-video w-full rounded object-cover", props.className)}
+      style={{ maxWidth: `${gridItemWidth}px` }}
+    />
   );
 }
 

@@ -8,7 +8,9 @@ import {
   UnauthorizedError,
 } from "../domain/model/error";
 import { KickChannel, KickChannels } from "../domain/model/kick-channel";
+import { LivestreamThumbnail } from "../domain/model/livestream-thumbnail";
 import { KickChannelResponse } from "./model/kick-channel-response";
+import { KickLivestreamResponse } from "./model/kick-livestream-response";
 
 const API_BASE_URL = "https://kick.com";
 const GET_FOLLOWING_CHANNELS_API_URL = `${API_BASE_URL}/api/v2/channels/followed`;
@@ -61,6 +63,17 @@ export class KickApiImpl implements KickApi {
       next: json.nextCursor,
       channels: json.channels.map((channel: KickChannelResponse) => this.toDomainChannel(channel)),
     };
+  }
+
+  async getLivestreamThumbnail(channelSlug: string): Promise<LivestreamThumbnail | undefined> {
+    const url = `${API_BASE_URL}/api/v2/channels/${encodeURIComponent(channelSlug)}/livestream`;
+    const response = await this.fetchKick(url);
+    const json: KickLivestreamResponse = await response.json();
+    const thumbnail = json.data?.thumbnail;
+    if (!thumbnail?.src) {
+      return undefined;
+    }
+    return { src: thumbnail.src, srcset: thumbnail.srcset ?? null };
   }
 
   private async fetchKick(url: string): Promise<Response> {
