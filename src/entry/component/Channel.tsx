@@ -85,7 +85,7 @@ export function LiveChannelCard(props: { channel: KickChannel; className?: strin
           {viewerCount.toLocaleString()}
         </span>
       </div>
-      {/* Channel info: title on the first line, streamer name on the second. */}
+      {/* Channel info: streamer name on the first line, title on the second. */}
       <div className="flex items-center gap-2 px-[10px] pt-[9px] pb-[11px]">
         <ProfileImage
           imageUrl={props.channel.profilePicture ?? undefined}
@@ -93,14 +93,15 @@ export function LiveChannelCard(props: { channel: KickChannel; className?: strin
           className="h-7 w-7"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="truncate text-xs" title={title}>
-            {title}
-          </div>
           <div
             className="truncate text-xs font-semibold text-[#5a5a5a] dark:text-[#b8b8b8]"
             title={userName}
           >
             {userName}
+          </div>
+          {/* min-h reserves two lines so card height stays the same for short titles. */}
+          <div className="line-clamp-2 min-h-[2lh] text-xs break-words" title={title}>
+            {title}
           </div>
         </div>
       </div>
